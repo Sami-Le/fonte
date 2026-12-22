@@ -179,3 +179,6 @@ video, .shot { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius:
 body.resting #toast { bottom: calc(160px + env(safe-area-inset-bottom)); }
 @media (max-width: 389px) { #rest > div { padding-left: 10px; gap: 0; } #rest strong { font-size: 1.6rem; padding-left: 6px; } #rest button { padding: 0 6px; font-size: .9375rem; } }
 #exl section { scroll-margin-top: 60px; }
+.ss { display: inline-block; padding: 1px 9px; border-radius: 10px; background: #4a3fc4; color: #fff; font-size: .8125rem; font-weight: 700; }
+.lnk { min-height: 48px; padding: 0 14px; margin: 0 0 4px; border-radius: 24px; border: 2px dashed var(--steel); background: var(--field); font-weight: 700; font-size: .9375rem; } .lnk[aria-pressed=true] { border-style: solid; background: #4a3fc4; border-color: #4a3fc4; color: #fff; }
+.item b.ss, .rk b.ss { color: #fff; }

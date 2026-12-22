@@ -99,6 +99,33 @@ export function targets(perf, { lo = 8, hi = 12, step = 2.5 } = {}) {
 }
 
 export const weekStart = (k) => shiftDay(k, -((fromKey(k).getDay() + 6) % 7));
+// Superset : des exercices qui se suivent et portent la même marque « ss ».
+export function superset(list, i) {
+  const id = list[i]?.ss; let a = i, b = i;
+  if (id) { while (list[a - 1]?.ss === id) a--; while (list[b + 1]?.ss === id) b++; }
+  return b > a ? { from: a, to: b, pos: i - a + 1, n: b - a + 1 } : null;
+}
+const linked = (list, i) => !!list[i]?.ss && list[i].ss === list[i + 1]?.ss;
+// Lie l'exercice i au suivant, ou les sépare.
+export function toggleSuperset(list, i, newId) {
+  if (!list[i + 1]) return;
+  if (linked(list, i)) { const { to } = superset(list, i), id = newId(); for (let k = i + 1; k <= to; k++) list[k].ss = id; }
+  else {
+    const id = newId(), a = superset(list, i)?.from ?? i, b = superset(list, i + 1)?.to ?? i + 1;
+    for (let k = a; k <= b; k++) list[k].ss = id;
+  }
+  cleanSupersets(list);
+}
+export function cleanSupersets(list) { list.map((_, i) => superset(list, i)).forEach((s, i) => { if (!s) delete list[i].ss; }); return list; }
+// Après une série : l'exercice suivant du superset, sans repos ; à la fin du tour, repos puis retour au premier.
+export function afterSet(list, i) {
+  const s = superset(list, i), open = (k) => list[k].sets.some((q) => !q.done);
+  if (!s) return { next: i, rest: true };
+  for (let k = i + 1; k <= s.to; k++) if (open(k)) return { next: k, rest: false };
+  for (let k = s.from; k <= s.to; k++) if (open(k)) return { next: k, rest: true };
+  return { next: i, rest: true };
+}
+
 export const cardioMin = (session) => session.ex.reduce((t, x) => t + doneSets(x).reduce((a, s) => a + (Number(s.min) || 0), 0), 0);
 
 // Séance à suivre : le planning s'il existe, sinon la suivante dans l'ordre des séances types.
@@ -237,7 +264,7 @@ export const emptyState = () => ({
     { id: 'pull', name: 'Pull', ex: [['Tractions', 4], ['Rowing barre', 4], ['Tirage vertical', 3], ['Curl haltères', 3], ['Face pull', 3]] },
     { id: 'legs', name: 'Jambes', ex: [['Squat', 4], ['Soulevé de terre roumain', 3], ['Presse à cuisses', 3], ['Leg curl', 3], ['Mollets debout', 4]] },
   ].map((r) => ({ ...r, ex: r.ex.map(([name, sets]) => ({ name, sets })) })),
-  sessions: [], active: null, rest: 90, bar: 20, lo: 8, hi: 12, lastExport: null,
+  sessions: [], active: null, rest: 90, ring: true, bar: 20, lo: 8, hi: 12, lastExport: null,
   gyms: [], gym: null, notes: {}, plan: {}, time: '18:00',
 });
 

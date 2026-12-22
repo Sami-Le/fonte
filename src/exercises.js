@@ -74,6 +74,7 @@ const RAW = {
 =Curl pupitre|biceps|Bras à plat sur le pupitre, monte puis descends sous contrôle.|Tendre le coude brutalement en bas.|Prends plus léger qu'au curl debout.|larry scott preacher curl machine
 =Extension triceps poulie|triceps|Coudes collés au corps, tends les bras vers le bas.|Laisser les coudes avancer.|Avec une corde, écarte les mains en bas.|pushdown corde poulie haute
 *Barre au front|triceps|Allongé, plie les coudes pour descendre la barre vers le front, puis tends.|Écarter les coudes.|Descends un peu derrière la tête si les coudes te gênent.|skull crusher ez
++Barre au front haltères|triceps|Allongé, un haltère dans chaque main, paumes face à face, plie les coudes jusqu'aux tempes, puis tends.|Bouger les épaules.|Commence léger : chaque bras travaille seul.|skull crusher dumbbell extension triceps allongé couché
 +Extension nuque haltère|triceps|Descends l'haltère derrière la tête, coudes vers le haut, puis tends.|Cambrer le bas du dos.|Assieds-toi contre un dossier.|overhead triceps
 +Curl barre EZ|biceps|Mains sur les parties inclinées, coudes fixes, monte la barre.|Avancer les coudes.|Souvent plus doux pour les poignets.|ez bar
 +Curl incliné haltères|biceps|Assis sur un banc incliné, bras vers l'arrière, monte sans bouger les coudes.|Avancer les épaules.|Descends jusqu'à l'étirement complet.|incline curl
