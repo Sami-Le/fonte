@@ -13,3 +13,4 @@ L'analyse par photo utilise l'API Anthropic avec la clé saisie dans les réglag
 
 - Aliments de base : [table Ciqual 2025](https://zenodo.org/records/17550133), Anses, licence CC BY 4.0. Valeurs arrondies, aliments incomplets écartés, quelques noms simplifiés. `outils/ciqual.py` régénère `src/ciqual.js`. Les poids par portion ne viennent pas de Ciqual.
 - Produits du commerce : [Open Food Facts](https://world.openfoodfacts.org), licence ODbL.
+- Fiches d'exercices et remplacements : `src/exercises.js`, repères généraux rédigés pour Fonte.
