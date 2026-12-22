@@ -1,158 +1,3480 @@
-var re=[{id:"matin",name:"Petit-d\xE9jeuner",color:"yellow"},{id:"midi",name:"D\xE9jeuner",color:"red"},{id:"soir",name:"D\xEEner",color:"blue"},{id:"snack",name:"Collations",color:"green"}],Q=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7),Se=e=>String(e).padStart(2,"0"),C=(e=new Date)=>`${e.getFullYear()}-${Se(e.getMonth()+1)}-${Se(e.getDate())}`,O=e=>{let[t,a,s]=e.split("-").map(Number);return new Date(t,a-1,s,12)},K=(e,t)=>{let a=O(e);return a.setDate(a.getDate()+t),C(a)};function M(e){let t=String(e??"").trim().replace(",",".");if(!t)return null;let a=Number(t);return Number.isFinite(a)&&a>=0?a:null}var Ae=["kcal","p","c","f"];function H(e){let t={};for(let a of Ae)t[a]=e.b?(Number(e.b[a])||0)*(Number(e.g)||0)/100:Number(e.v?.[a])||0;return t}function Y(e){let t={kcal:0,p:0,c:0,f:0};for(let a of e){let s=H(a);for(let n of Ae)t[n]+=s[n]}return t}var Ee=(e,t,a)=>Math.round(e*4+t*4+a*9);function Le({sex:e,age:t,h:a,w:s,act:n,aim:o}){let c=10*s+6.25*a-5*t+(e==="f"?-161:5),h=c*n,l=t<18?1:o==="seche"?.85:o==="masse"?1.1:1,u=Math.round(Math.max(h*l,c)/10)*10,m=Math.round(s*1.8),k=Math.round(u*.28/9),W=Math.max(0,Math.round((u-m*4-k*9)/4));return{kcal:u,p:m,c:W,f:k}}function Pe(e,t){return!e||!t||t>12?null:t===1?e:e*(1+t/30)}var it=[25,20,15,10,5,2.5,1.25];function Te(e,t){let a=(e-t)/2;if(!(a>=0))return null;let s=[];for(let n of it)for(;a>=n-1e-9;)s.push(n),a-=n;return{plates:s,missing:Math.round(a*2*100)/100}}var le=e=>e.sets.filter(t=>t.done),ce=e=>e.ex.reduce((t,a)=>t+le(a).reduce((s,n)=>s+(n.kg||0)*(n.reps||0),0),0);function z(e,t){for(let a=e.length-1;a>=0;a--){let s=e[a].ex.find(n=>n.name===t);if(s&&s.sets.length)return s.sets}return null}function ue(e){let t=e?.nutriments||{},a=Number(t["energy-kj_100g"]),s=Number(t["energy-kcal_100g"]);(t["energy-kcal_100g"]==null||!Number.isFinite(s))&&(s=t["energy-kj_100g"]!=null&&Number.isFinite(a)?a/4.184:NaN);let n=String(e?.product_name_fr||e?.product_name||"").trim();if(!Number.isFinite(s)||s<0||s>950||!n)return null;let o=String((Array.isArray(e.brands)?e.brands[0]:String(e.brands||"").split(",")[0])||"").replace(/^xx:/,"").trim(),c=l=>Math.max(0,Number(t[l+"_100g"])||0),h=Number(e.serving_quantity);return{name:o&&!n.toLowerCase().includes(o.toLowerCase())?`${n}, ${o}`:n,b:{kcal:Math.round(s),p:c("proteins"),c:c("carbohydrates"),f:c("fat")},u:h>0&&h<2e3?["portion",h]:void 0}}var B=e=>e.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/œ/g,"oe");function Fe(e,t){let a=B(t).split(/\s+/).filter(Boolean);return a.length?e.map(s=>({f:s,n:B(s.name)})).filter(({n:s})=>a.every(n=>s.includes(n))).sort((s,n)=>n.n.startsWith(a[0])-s.n.startsWith(a[0])||s.n.length-n.n.length).map(({f:s})=>s):[]}var de=()=>({v:1,goals:null,profile:null,days:{},favs:[],weights:{},routines:[{id:"push",name:"Push",ex:[["D\xE9velopp\xE9 couch\xE9",4],["D\xE9velopp\xE9 inclin\xE9 halt\xE8res",3],["D\xE9velopp\xE9 militaire",3],["\xC9l\xE9vations lat\xE9rales",3],["Extension triceps poulie",3]]},{id:"pull",name:"Pull",ex:[["Tractions",4],["Rowing barre",4],["Tirage vertical",3],["Curl halt\xE8res",3],["Face pull",3]]},{id:"legs",name:"Jambes",ex:[["Squat",4],["Soulev\xE9 de terre roumain",3],["Presse \xE0 cuisses",3],["Leg curl",3],["Mollets debout",4]]}].map(e=>({...e,ex:e.ex.map(([t,a])=>({name:t,sets:a}))})),sessions:[],active:null,rest:90,bar:20,lastExport:null}),A=e=>e&&typeof e=="object"&&!Array.isArray(e);function qe(e){let t;try{t=JSON.parse(e)}catch{throw new Error("Ce fichier n'est pas une sauvegarde Fonte.")}let a=o=>A(o)&&typeof o.name=="string"&&(A(o.b)||A(o.v)),s=o=>A(o)&&typeof o.date=="string"&&Array.isArray(o.ex)&&o.ex.every(c=>A(c)&&typeof c.name=="string"&&Array.isArray(c.sets)&&c.sets.every(A));if(!(A(t)&&t.v===1&&A(t.days)&&A(t.weights)&&Object.values(t.days).every(o=>Array.isArray(o)&&o.every(a))&&Array.isArray(t.favs)&&t.favs.every(a)&&Array.isArray(t.sessions)&&t.sessions.every(s)&&Array.isArray(t.routines)&&t.routines.every(o=>A(o)&&Array.isArray(o.ex)&&o.ex.every(A))&&(t.active==null||s(t.active))&&(t.goals==null||A(t.goals))))throw new Error("Ce fichier n'est pas une sauvegarde Fonte.");return{...de(),...t}}var lt=`Blanc de poulet cuit|155|30|0|3.6|filet|130
-Cuisse de poulet cuite|210|26|0|11
-Escalope de dinde cuite|140|30|0|1.8|escalope|120
-Steak hach\xE9 5 % cuit|155|26|0|5.5|steak|100
-Steak hach\xE9 15 % cuit|235|25|0|15|steak|100
-Entrec\xF4te grill\xE9e|250|26|0|16
-Filet mignon de porc cuit|165|28|0|5.5
-Jambon blanc|115|20|1|3.3|tranche|40
-Jambon cru|230|27|0.5|13|tranche|15
-Lardons|280|16|0.8|24
-Merguez cuite|300|16|1|26|merguez|50
-Saumon cuit|210|23|0|13|pav\xE9|125
-Saumon fum\xE9|180|22|0.5|10|tranche|35
-Thon en bo\xEEte au naturel|112|26|0|0.8|bo\xEEte|100
-Cabillaud cuit|95|22|0|0.8|filet|130
-Sardines \xE0 l'huile \xE9goutt\xE9es|210|24|0|13|bo\xEEte|90
-Crevettes cuites|95|21|0.5|1
-\u0152uf entier|142|12.5|0.7|10|\u0153uf|55
-Blanc d'\u0153uf|48|10.5|0.8|0.2|blanc|33
-Tofu nature|130|14|2|8
-Whey prot\xE9ine en poudre|390|78|7|6|dose|30
-Riz blanc cuit|135|2.8|29|0.3
-Riz blanc cru|350|7|78|0.8
-Riz complet cuit|125|2.8|26|1
-P\xE2tes cuites|140|5|28|0.8
-P\xE2tes crues|355|12.5|71|1.6
-P\xE2tes compl\xE8tes cuites|130|5.5|24|1
-Semoule de couscous cuite|135|4.5|27|0.7
-Quinoa cuit|120|4.4|20|2
-Pommes de terre vapeur|80|1.8|17|0.1
-Patate douce cuite|80|1.6|17|0.1
-Frites|290|3.8|37|14
-Pur\xE9e maison|100|2|14|4
-Flocons d'avoine|370|13|59|7|portion|50
-Muesli|375|9.5|64|8|portion|50
-Pain, baguette|275|9|56|1.3|demi-baguette|125
-Pain complet|245|9.5|44|2.5|tranche|40
-Pain de mie|265|8|48|3.8|tranche|28
-Croissant|420|8|46|22|croissant|60
-Pain au chocolat|420|7.5|46|22|pain au chocolat|70
-Tortilla de bl\xE9|305|8|50|7.5|tortilla|60
-Lentilles cuites|115|9|17|0.5
-Pois chiches cuits|140|8|20|2.7
-Haricots rouges cuits|115|8.5|15|0.6
-Brocoli cuit|30|2.8|3|0.4
-Haricots verts cuits|30|2|4.5|0.2
-Carotte crue|38|0.8|7.5|0.2|carotte|80
-Tomate|19|0.9|3|0.3|tomate|120
-Concombre|14|0.7|2|0.1
-Salade verte|15|1.3|1.5|0.2
-Courgette cuite|18|1.2|2|0.3
-\xC9pinards cuits|27|3|1.5|0.4
-Champignons cuits|28|3|2|0.5
-Poivron cru|28|1|5|0.3|poivron|150
-Oignon cru|38|1.2|7|0.2|oignon|100
-Avocat|190|1.8|2|19|avocat|150
-Banane|90|1.1|20|0.3|banane|120
-Pomme|54|0.3|12|0.2|pomme|150
-Orange|47|0.9|9|0.2|orange|160
-Fraises|34|0.7|6|0.3
-Myrtilles|57|0.7|11|0.4
-Raisin|72|0.7|16|0.3
-Kiwi|60|1|11|0.6|kiwi|75
-Mangue|64|0.7|14|0.3
-Dattes s\xE8ches|285|2|65|0.3|datte|8
-Lait demi-\xE9cr\xE9m\xE9|47|3.3|4.8|1.6|verre|200
-Lait entier|65|3.2|4.8|3.6|verre|200
-Boisson au soja|40|3.4|2|2|verre|200
-Yaourt nature|58|4|5|2|pot|125
-Yaourt grec nature|115|4.5|4.5|9|pot|125
-Skyr nature|60|10.5|4|0.2|pot|140
-Fromage blanc 0 %|48|7.5|4|0.1
-Fromage blanc 3 %|75|7|4|3.2
-Emmental|375|28|0.5|29|tranche|20
-Mozzarella|255|18|1.5|20|boule|125
-Camembert|280|20|0.5|22|part|30
-Parmesan|420|36|0|30
-Feta|270|15|1.5|23
-Beurre|745|0.7|0.7|82|noisette|10
-Huile d'olive|900|0|0|100|cuill\xE8re \xE0 soupe|10
-Cr\xE8me fra\xEEche 30 %|290|2.4|2.8|30|cuill\xE8re \xE0 soupe|20
-Mayonnaise|690|1.2|2.5|75|cuill\xE8re \xE0 soupe|15
-Ketchup|105|1.3|23|0.2|cuill\xE8re \xE0 soupe|17
-Beurre de cacahu\xE8te|620|26|14|50|cuill\xE8re \xE0 soupe|16
-Amandes|620|22|8|53|poign\xE9e|30
-Noix|690|15|7|66|poign\xE9e|30
-Noix de cajou|600|18|27|47|poign\xE9e|30
-Chocolat noir 70 %|575|8.5|34|43|carr\xE9|10
-Chocolat au lait|545|7.5|57|31|carr\xE9|10
-Miel|320|0.4|80|0|cuill\xE8re \xE0 caf\xE9|8
-Confiture|245|0.4|60|0.2|cuill\xE8re \xE0 caf\xE9|10
-Sucre|400|0|100|0|morceau|5
-Pizza margherita|235|10|30|8|pizza|350
-Hamburger de fast-food|255|13|30|9|burger|110
-Kebab avec pain|215|11|20|10|kebab|350
-Quiche lorraine|280|10|18|18|part|150
-Lasagnes bolognaise|140|8|12|6.5
-Houmous|300|7.5|12|24
-Jus d'orange|43|0.7|9.5|0.1|verre|200
-Soda au cola|42|0|10.6|0|canette|330
-Bi\xE8re blonde|42|0.4|3|0|demi|250
-Vin rouge|83|0.1|0.5|0|verre|120
-Caf\xE9 sans sucre|2|0.1|0.3|0|tasse|100`,De=lt.split(`
-`).map(e=>{let[t,a,s,n,o,c,h]=e.split("|");return{name:t,b:{kcal:+a,p:+s,c:+n,f:+o},u:c?[c,+h]:void 0}}),X=[["Pectoraux","*D\xE9velopp\xE9 couch\xE9|*D\xE9velopp\xE9 inclin\xE9 barre|D\xE9velopp\xE9 couch\xE9 halt\xE8res|D\xE9velopp\xE9 inclin\xE9 halt\xE8res|\xC9cart\xE9 poulie|Pec deck|Dips|Pompes"],["Dos","Tractions|*Rowing barre|Rowing halt\xE8re|Tirage vertical|Tirage horizontal|*Soulev\xE9 de terre|Pull-over poulie|Extension lombaire"],["\xC9paules","*D\xE9velopp\xE9 militaire|D\xE9velopp\xE9 halt\xE8res assis|\xC9l\xE9vations lat\xE9rales|Oiseau|Face pull|*Shrugs barre"],["Bras","*Curl barre|Curl halt\xE8res|Curl marteau|Curl pupitre|Extension triceps poulie|*Barre au front|Extension nuque halt\xE8re"],["Jambes","*Squat|*Front squat|*Soulev\xE9 de terre roumain|Presse \xE0 cuisses|Fentes halt\xE8res|Squat bulgare|Leg extension|Leg curl|*Hip thrust|Mollets debout|Mollets assis"],["Abdos","Crunch poulie|Relev\xE9 de jambes|Roue abdominale"]].map(([e,t])=>({group:e,list:t.split("|").map(a=>({name:a.replace("*",""),bar:a[0]==="*"}))})),ct=new Set(X.flatMap(e=>e.list.filter(t=>t.bar).map(t=>t.name))),pe=e=>ct.has(e);var Re,Oe=()=>Re??=new Promise((e,t)=>{let a=indexedDB.open("fonte",1);a.onupgradeneeded=()=>a.result.createObjectStore("kv"),a.onsuccess=()=>e(a.result),a.onerror=()=>{Re=null,t(a.error)}});async function me(e){let t=await Oe();return new Promise((a,s)=>{let n=t.transaction("kv").objectStore("kv").get(e);n.onsuccess=()=>a(n.result),n.onerror=()=>s(n.error)})}async function Z(e,t){let a=await Oe();return new Promise((s,n)=>{let o=a.transaction("kv","readwrite");t===void 0?o.objectStore("kv").delete(e):o.objectStore("kv").put(t,e),o.oncomplete=()=>s(),o.onerror=o.onabort=()=>n(o.error)})}var r=(e,t=document)=>t.querySelector(e),b=e=>String(e??"").replace(/[&<>"']/g,t=>`&#${t.charCodeAt(0)};`),p=(e,t=0)=>(Number(e)||0).toLocaleString("fr-FR",{maximumFractionDigits:t}),f=e=>e==null?"":String(Math.round(e*100)/100).replace(".",","),Ie=e=>e[0].toUpperCase()+e.slice(1),T=(e,t={day:"numeric",month:"short"})=>O(e).toLocaleDateString("fr-FR",t),dt={left:'<path d="m15 5-7 7 7 7"/>',right:'<path d="m9 5 7 7-7 7"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',plus:'<path d="M12 5v14M5 12h14"/>',check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',book:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM9 9h6M9 13h4"/>',bar:'<path d="M2 12h20M6 6v12M9 8v8M18 6v12M15 8v8"/>',chart:'<path d="M4 19h16M5 15l4-5 4 3 6-8"/>',gear:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>',star:'<path d="m12 4 2.5 5.2 5.5.8-4 3.9 1 5.6-5-2.7-5 2.7 1-5.6-4-3.9 5.5-.8z"/>',dots:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.5"/>'},L=e=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${dt[e]}</svg>`,i=de(),q="",se="jour",S=C(),fe=S,U=null,te=!1,ge,ee=Promise.resolve();function y(){te=!0,clearTimeout(ge),ge=setTimeout(J,250)}function J(){if(!te)return ee;te=!1,clearTimeout(ge);let e=structuredClone(i);return ee=ee.then(()=>Z("state",e)).catch(()=>{te=!0,$("Enregistrement impossible. V\xE9rifie l\u2019espace libre du t\xE9l\xE9phone.")}),ee}var He;function $(e){let t=r("#toast");t.textContent=e,t.classList.add("on"),clearTimeout(He),He=setTimeout(()=>t.classList.remove("on"),3200)}var pt=[["jour","Journal","book"],["muscu","Muscu","bar"],["progres","Progr\xE8s","chart"],["reglages","R\xE9glages","gear"]];function v(){r("#app").innerHTML={jour:mt,muscu:ft,progres:$t,reglages:yt}[se](),r("#nav").innerHTML=pt.map(([e,t,a])=>`<button data-a="go" data-v="${e}" ${se===e?'aria-current="page"':""}>${L(a)}${t}</button>`).join(""),oe()}function mt(){let e=i.days[S]||[],t=Y(e),a=i.goals,s=S===C(),n=s?"Aujourd\u2019hui":S===K(C(),-1)?"Hier":Ie(T(S,{weekday:"long",day:"numeric",month:"long"})),o=Math.max(a?.kcal||2e3,t.kcal),c=re.map(u=>({...u,list:e.filter(m=>m.meal===u.id)})).map(u=>({...u,kcal:Y(u.list).kcal})),h=a?Math.round(a.kcal-t.kcal):0,l=(u,m,k)=>`<div><span class="small soft">${u}</span><br><b>${p(m)}</b>${k?` / ${p(k)}`:""} g${k?`<div class="meter"><i style="width:${Math.min(100,m/k*100)}%"></i></div>`:""}</div>`;return`<div class="top"><button class="icon" data-a="day" data-n="-1" aria-label="Jour pr\xE9c\xE9dent">${L("left")}</button><h1>${n}</h1>
-    <button class="icon" data-a="day" data-n="1" aria-label="Jour suivant" ${s?'disabled style="visibility:hidden"':""}>${L("right")}</button></div>
-  <section class="load"><div class="head"><div><div class="big">${p(t.kcal)}</div><span class="soft">${a?`sur ${p(a.kcal)} kcal`:"kcal"}</span></div>
-    ${a?`<div class="left"><b>${p(Math.abs(h))} kcal</b><br><span class="soft">${h>=0?"restantes":"au-dessus"}</span></div>`:""}</div>
-  <div class="barbell" role="img" aria-label="${c.map(u=>`${u.name} ${p(u.kcal)} kcal`).join(", ")}"><div class="track">
-    ${c.filter(u=>u.kcal>0).map(u=>{let m=u.kcal/o*100;return`<div class="plate ${u.color}" style="width:${m}%">${m>13?p(u.kcal):""}</div>`}).join("")}
-    ${a&&t.kcal>a.kcal?`<div class="goal" style="left:${a.kcal/o*100}%"></div>`:""}</div></div>
-  <div class="macros">${l("Prot\xE9ines",t.p,a?.p)}${l("Glucides",t.c,a?.c)}${l("Lipides",t.f,a?.f)}</div></section>
-  ${a?"":'<div class="block"><h2>Fixe ton objectif</h2><p class="soft">La barre se remplira selon tes calories du jour.</p><button class="btn main wide" style="margin-top:12px" data-a="goals">Calculer mon objectif</button></div>'}
-  ${c.map(u=>`<section class="meal"><header><span class="sw ${u.color}"></span><h2>${u.name}</h2>${u.kcal?`<span class="soft">${p(u.kcal)} kcal</span>`:""}
-    <button class="icon" data-a="add" data-meal="${u.id}" aria-label="Ajouter \xE0 ${u.name}">${L("plus")}</button></header>
-    ${u.list.map(m=>{let k=H(m);return`<button class="item" data-a="entry" data-id="${b(m.id)}"><span>${b(m.name)}<small>${m.b?`${p(m.g)} g, `:""}${p(k.p)} g de prot\xE9ines</small></span><b>${p(k.kcal)}</b></button>`}).join("")}</section>`).join("")}`}function ft(){return i.active?bt():`<div class="top"><h1>Muscu</h1></div>
-  ${i.routines.map(e=>`<section class="block"><div class="exh"><h2>${b(e.name)}</h2><button class="icon" data-a="routine" data-id="${b(e.id)}" aria-label="Modifier ${b(e.name)}">${L("dots")}</button></div>
-    <p class="soft" style="margin-bottom:12px">${e.ex.map(t=>b(t.name)).join(", ")||"Aucun exercice"}</p><button class="btn main wide" data-a="start" data-id="${b(e.id)}">D\xE9marrer</button></section>`).join("")}
+var se=[{id:"matin",name:"Petit-d\xE9jeuner",color:"yellow"},{id:"midi",name:"D\xE9jeuner",color:"red"},{id:"soir",name:"D\xEEner",color:"blue"},{id:"snack",name:"Collations",color:"green"}],W=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7),Fe=e=>String(e).padStart(2,"0"),B=(e=new Date)=>`${e.getFullYear()}-${Fe(e.getMonth()+1)}-${Fe(e.getDate())}`,R=e=>{let[a,n,r]=e.split("-").map(Number);return new Date(a,n-1,r,12)},N=(e,a)=>{let n=R(e);return n.setDate(n.getDate()+a),B(n)};function j(e){let a=String(e??"").trim().replace(",",".");if(!a)return null;let n=Number(a);return Number.isFinite(n)&&n>=0?n:null}var Ge=["kcal","p","c","f"];function H(e){let a={};for(let n of Ge)a[n]=e.b?(Number(e.b[n])||0)*(Number(e.g)||0)/100:Number(e.v?.[n])||0;return a}function X(e){let a={kcal:0,p:0,c:0,f:0};for(let n of e){let r=H(n);for(let i of Ge)a[i]+=r[i]}return a}var Le=(e,a,n)=>Math.round(e*4+a*4+n*9);function we({sex:e,age:a,h:n,w:r,act:i,aim:t}){let l=10*r+6.25*n-5*a+(e==="f"?-161:5),m=l*i,s=a<18?1:t==="seche"?.85:t==="masse"?1.1:1,c=Math.round(Math.max(m*s,l)/10)*10,b=Math.round(r*1.8),C=Math.round(c*.28/9),_=Math.max(0,Math.round((c-b*4-C*9)/4));return{kcal:c,p:b,c:_,f:C}}function qe(e,a){return!e||!a||a>12?null:a===1?e:e*(1+a/30)}var oa=[25,20,15,10,5,2.5,1.25];function Ae(e,a){let n=(e-a)/2;if(!(n>=0))return null;let r=[];for(let i of oa)for(;n>=i-1e-9;)r.push(i),n-=i;return{plates:r,missing:Math.round(n*2*100)/100}}var oe=e=>e.sets.filter(a=>a.done),le=e=>e.ex.reduce((a,n)=>a+oe(n).reduce((r,i)=>r+(i.kg||0)*(i.reps||0),0),0);function J(e,a){for(let n=e.length-1;n>=0;n--){let r=e[n].ex.find(i=>i.name===a);if(r&&r.sets.length)return r.sets}return null}function ce(e){let a=e?.nutriments||{},n=Number(a["energy-kj_100g"]),r=Number(a["energy-kcal_100g"]);(a["energy-kcal_100g"]==null||!Number.isFinite(r))&&(r=a["energy-kj_100g"]!=null&&Number.isFinite(n)?n/4.184:NaN);let i=String(e?.product_name_fr||e?.product_name||"").trim();if(!Number.isFinite(r)||r<0||r>950||!i)return null;let t=String((Array.isArray(e.brands)?e.brands[0]:String(e.brands||"").split(",")[0])||"").replace(/^xx:/,"").trim(),l=s=>Math.max(0,Number(a[s+"_100g"])||0),m=Number(e.serving_quantity);return{name:t&&!i.toLowerCase().includes(t.toLowerCase())?`${i}, ${t}`:i,b:{kcal:Math.round(r),p:l("proteins"),c:l("carbohydrates"),f:l("fat")},u:m>0&&m<2e3?["portion",m]:void 0,src:"off"}}var q=e=>e.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/œ/g,"oe");function Te(e,a){let n=q(a).split(/[^\p{L}\p{N}%]+/u).filter(Boolean);if(!n.length)return[];let r=(t,l)=>{let m=c=>new RegExp(`(^|[^\\p{L}])${c}($|[^\\p{L}])`,"u").test(t)?3:new RegExp(`(^|[^\\p{L}])${c}`,"u").test(t)?2:0,s=l.length>3&&/[sx]$/.test(l)?l.slice(0,-1):null;return Math.max(m(l),s?m(s):0)||(l.length>3&&t.includes(l)?1:0)},i=[];for(let t of e){let l=t.k||q(t.name),m=0;for(let s of n){let c=r(l,s);if(!c){m=0;break}m+=c}m&&i.push({f:t,s:m+(t.own?6:t.top?5:0)+(q(t.name).startsWith(n[0])?2:0)})}return i.sort((t,l)=>l.s-t.s||t.f.name.length-l.f.name.length).map(({f:t})=>t)}var me=()=>({v:1,goals:null,profile:null,days:{},favs:[],weights:{},routines:[{id:"push",name:"Push",ex:[["D\xE9velopp\xE9 couch\xE9",4],["D\xE9velopp\xE9 inclin\xE9 halt\xE8res",3],["D\xE9velopp\xE9 militaire",3],["\xC9l\xE9vations lat\xE9rales",3],["Extension triceps poulie",3]]},{id:"pull",name:"Pull",ex:[["Tractions",4],["Rowing barre",4],["Tirage vertical",3],["Curl halt\xE8res",3],["Face pull",3]]},{id:"legs",name:"Jambes",ex:[["Squat",4],["Soulev\xE9 de terre roumain",3],["Presse \xE0 cuisses",3],["Leg curl",3],["Mollets debout",4]]}].map(e=>({...e,ex:e.ex.map(([a,n])=>({name:a,sets:n}))})),sessions:[],active:null,rest:90,bar:20,lastExport:null}),$=e=>e&&typeof e=="object"&&!Array.isArray(e);function ze(e){let a;try{a=JSON.parse(e)}catch{throw new Error("Ce fichier n'est pas une sauvegarde Fonte.")}let n=t=>$(t)&&typeof t.name=="string"&&($(t.b)||$(t.v)),r=t=>$(t)&&typeof t.date=="string"&&Array.isArray(t.ex)&&t.ex.every(l=>$(l)&&typeof l.name=="string"&&Array.isArray(l.sets)&&l.sets.every($));if(!($(a)&&a.v===1&&$(a.days)&&$(a.weights)&&Object.values(a.days).every(t=>Array.isArray(t)&&t.every(n))&&Array.isArray(a.favs)&&a.favs.every(n)&&Array.isArray(a.sessions)&&a.sessions.every(r)&&Array.isArray(a.routines)&&a.routines.every(t=>$(t)&&Array.isArray(t.ex)&&t.ex.every($))&&(a.active==null||r(a.active))&&(a.goals==null||$(a.goals))))throw new Error("Ce fichier n'est pas une sauvegarde Fonte.");return{...me(),...a}}var Ee=`40601|Abat, cuit (aliment moyen)|159|27.4|2.2|4.6
+12112|Abondance|393|26.6|0|31.6
+13704|Abricot au sirop (sans pr\xE9cision sur l\xE9ger ou classique), appertis\xE9, \xE9goutt\xE9 (aliment moyen)|68|0.6|15.5|0.2
+13713|Abricot au sirop l\xE9ger, appertis\xE9, non \xE9goutt\xE9|62|0.8|14|0
+13712|Abricot au sirop l\xE9ger, appertis\xE9, \xE9goutt\xE9|61|0.9|13.5|0.2
+13715|Abricot au sirop, appertis\xE9, non \xE9goutt\xE9|70|0.3|16.3|0.2
+13714|Abricot au sirop, appertis\xE9, \xE9goutt\xE9|70|0.5|16|0.2
+13000|Abricot, d\xE9noyaut\xE9, cru|44|0.8|9|0.2
+13001|Abricot, d\xE9noyaut\xE9, sec|239|2.9|59.1|0.5
+13623|Abricot, d\xE9noyaut\xE9, sec, moelleux (r\xE9hydrat\xE9 \xE0 35-45%)|200|2.3|51.1|0.4
+25433|Accra de poisson, pr\xE9emball\xE9|275|12.4|15.1|17.6
+11084|Agar (algue), frais, cru|28|0.5|6.2|0
+21508|Agneau, collier brais\xE9 ou bouilli|365|33.6|0|25.6
+21514|Agneau, collier cru|195|18|0|13.7
+21525|Agneau, c\xF4te d\xE9couverte crue|205|16.3|1.4|15
+21516|Agneau, c\xF4te filet crue|232|17.6|0|18
+21509|Agneau, c\xF4te filet grill\xE9e/po\xEAl\xE9e|157|26.3|0|5.8
+21521|Agneau, c\xF4te ou c\xF4telette, crue (aliment moyen)|262|16.6|0.3|21.5
+21522|Agneau, c\xF4te ou c\xF4telette, cuite (aliment moyen)|157|26.3|0|5.8
+21524|Agneau, c\xF4te ou c\xF4telette, grill\xE9e/po\xEAl\xE9e (aliment moyen)|157|26.3|0|5.8
+21517|Agneau, c\xF4te premi\xE8re crue|276|16.9|0|23.1
+21512|Agneau, c\xF4te premi\xE8re grill\xE9e/po\xEAl\xE9e|185|26.1|0|9
+21500|Agneau, c\xF4telette crue|333|15.4|0|30.1
+21501|Agneau, c\xF4telette grill\xE9e/po\xEAl\xE9e|240|25.7|0|15.2
+21519|Agneau, gigot brais\xE9|222|35.2|0|9
+21502|Agneau, gigot cru|128|20|0.5|5.1
+21518|Agneau, gigot grill\xE9/po\xEAl\xE9|174|27.6|0|7.1
+21503|Agneau, gigot r\xF4ti/cuit au four|169|26.8|0|6.8
+21515|Agneau, selle crue|236|17.5|0|18.4
+21520|Agneau, selle, partie maigre grill\xE9e/po\xEAl\xE9e|153|26.1|0|5.5
+21513|Agneau, selle, partie maigre r\xF4tie/cuite au four|153|26.1|0|5.5
+21523|Agneau, viande, cuite (aliment moyen)|193|28.5|0|8.8
+21504|Agneau, \xE9paule crue|170|18.3|0.5|10.6
+21505|Agneau, \xE9paule maigre crue|139|19.6|0|6.8
+21507|Agneau, \xE9paule maigre r\xF4tie/cuite au four|197|24.9|0|10.8
+21506|Agneau, \xE9paule r\xF4tie/cuite au four|252|30.5|0|14.5
+11023|Ail s\xE9ch\xE9, poudre|346|16.6|63.7|0.7
+11000|Ail, cru|109|5.3|18.6|0.2
+11307|Ail, grill\xE9/po\xEAl\xE9, sans mati\xE8re grasse|130|6|22|0.4
+11306|Ail, r\xF4ti/cuit au four|125|5.6|23.8|0.2
+5219|Alcool fort (type rhum), cuisin\xE9 (alcool \xE9vapor\xE9)|0|0|0|0
+1014|Alcool pur|660|0|0|0
+4041|Aligot (pur\xE9e de pomme de terre \xE0 la tomme fra\xEEche), pr\xE9emball\xE9|195|8.1|9.5|13.3
+15000|Amande, avec peau, sans sel ajout\xE9|615|22.6|9.5|51.3
+15042|Amande, grill\xE9e, sal\xE9e|647|24.1|12.2|53.9
+15062|Amande, grill\xE9e, sal\xE9e, go\xFBt fum\xE9|629|22.5|9|54
+15041|Amande, \xE9mond\xE9e, sans sel ajout\xE9|631|25.8|8.8|52.5
+9345|Amarante, crue|369|14.5|58.6|7
+9510|Amidon de ma\xEFs ou f\xE9cule de ma\xEFs|365|0.3|90.4|0.1
+96781|Amidon de riz|343|0.6|85|0
+13201|Ananas Victoria ou Queen Victoria, chair sans peau, crue, pr\xE9lev\xE9 \xE0 La R\xE9union|70|0.9|15.1|0.1
+13717|Ananas au jus d'ananas, appertis\xE9, non \xE9goutt\xE9|55|0.2|12.9|0.2
+13716|Ananas au jus d'ananas, appertis\xE9, \xE9goutt\xE9|56|0.2|12.9|0.2
+13719|Ananas au sirop l\xE9ger, appertis\xE9, non \xE9goutt\xE9|66|0.2|15.6|0.1
+13718|Ananas au sirop l\xE9ger, appertis\xE9, \xE9goutt\xE9|66|0.2|15.3|0.2
+13002|Ananas, chair sans peau, cru|52|0.2|11.7|0.2
+26079|Anchois, cru|129|18.6|0|6.1
+26000|Anchois, filets, marin\xE9s \xE0 l'huile, semi-conserve, \xE9goutt\xE9s|167|20.6|0.5|9.1
+26692|Anchois, filets, marin\xE9s \xE0 l'orientale (huile, piments\u2026), semi-conserve, \xE9goutt\xE9s|165|19.6|0.5|9.2
+26700|Anchois, filets, marin\xE9s, semi-conserve, \xE9goutt\xE9s (aliment moyen)|186|20.3|0.5|11.3
+25999|Anchois, filets, roul\xE9s aux c\xE2pres, sal\xE9s, \xE0 l'huile, semi-conserve, \xE9goutt\xE9s|195|22.9|1.6|10.6
+26694|Anchois, filets, sal\xE9s, \xE0 l'huile d'olive, semi-conserve, \xE9goutt\xE9s|197|25|1.4|9.9
+26693|Anchois, filets, sal\xE9s, \xE0 l'huile de tournesol, semi-conserve, \xE9goutt\xE9s|211|24.5|0.5|12.3
+26177|Anchois, filets, sal\xE9s, \xE0 l'huile, semi-conserve, \xE9goutt\xE9s|199|24.9|0|11
+8500|Andouille|211|18.4|0.3|15.1
+8501|Andouille de Gu\xE9m\xE9n\xE9|234|18|0|18
+8512|Andouille de Vire|238|19|0|18
+8504|Andouille, r\xE9chauff\xE9e \xE0 la po\xEAle|270|22.5|0|20
+8552|Andouillette de Troyes, \xE0 cuire|256|19.7|1|19
+8551|Andouillette, grill\xE9e/po\xEAl\xE9e|301|24.5|0.5|22.3
+8550|Andouillette, \xE0 cuire|225|18.8|0.5|16.3
+11093|Aneth, frais|48|3.9|3.9|1.1
+11063|Aneth, s\xE9ch\xE9|315|20|42.2|4.4
+27001|Anguille, bouillie/cuite \xE0 l'eau|197|20.5|0|12.7
+27016|Anguille, crue|240|16.1|2.1|18.6
+26999|Anguille, cuite (aliment moyen)|213|22.1|0|13.8
+27000|Anguille, r\xF4tie/cuite au four|229|23.6|0|15
+13056|Anone ou ch\xE9rimole, chair sans peau, crue|80|1.6|15.4|0.7
+20995|Ao-nori (Ulva sp., ex Enteromorpha sp.), s\xE9ch\xE9e ou d\xE9shydrat\xE9e|225|13.6|19.5|2.5
+1011|Ap\xE9ritif anis\xE9 sans alcool, \xE0 diluer|6|0|1|0
+1007|Ap\xE9ritif \xE0 base de vin ou vermouth|137|0.1|11.3|0
+10057|Araign\xE9e de mer, bouillie/cuite \xE0 l'eau|108|18.3|0.2|3.8
+20067|Artichaut, appertis\xE9, \xE9goutt\xE9|40|1.5|6.5|0.2
+20155|Artichaut, coeur, appertis\xE9, \xE9goutt\xE9|24|1.8|2.3|0.2
+20052|Artichaut, cru|45|3.3|4.8|0.1
+20000|Artichaut, cuit|33|2.5|1|0.3
+20074|Artichaut, cuit \xE0 la vapeur sous pression|46|2.6|3.2|0.1
+20156|Artichaut, fond, appertis\xE9, \xE9goutt\xE9|23|1.2|3|0.2
+20232|Artichaut, fond, surgel\xE9, cru|54|1.9|7|0.4
+20998|Ascophylle noueux ou go\xE9mon noir (Ascophyllum nodosum), s\xE9ch\xE9 ou d\xE9shydrat\xE9|206|7.4|16.3|2.7
+12761|Asiago|356|31.4|0|25.6
+20277|Asperge blanche, bouillie/cuite \xE0 l'eau|17|1.4|1.6|0.3
+20299|Asperge verte, bouillie/cuite \xE0 l'eau|25|2.7|1.7|0.3
+20076|Asperge, appertis\xE9e, \xE9goutt\xE9e|20|1.6|1.2|0.7
+20282|Asperge, blanche ou violette, pel\xE9e, crue|21|2.2|1.6|0.1
+20349|Asperge, bouillie/cuite \xE0 l'eau (aliment moyen)|21|2|1.7|0.3
+20279|Asperge, verte, crue|25|2.5|2|0.3
+20300|Aubergine, chair et peau, r\xF4tie/cuite au four|31|1.3|3.8|0.1
+20053|Aubergine, crue|23|1|2.7|0.2
+20002|Aubergine, cuite|27|0.8|4.2|0.2
+36800|Autruche, viande crue|159|20.2|0|8.7
+36801|Autruche, viande cuite|168|26.2|0|7.1
+13004|Avocat, chair sans peau, sans noyau, cru|203|1.6|0|20.6
+9310|Avoine, crue|378|18.1|55.7|6.9
+19688|Baba au rhum, rayon frais|174|2.8|28.3|2.4
+13183|Baie de goji, s\xE9ch\xE9e|300|12.1|49|2.9
+23300|Baklava ou baklawa (p\xE2tisserie orientale aux amandes et sirop)|459|10.4|49.2|24.5
+20198|Bambou, pousse, crue|29|2.6|2.6|0.3
+20188|Bambou, pousses, appertis\xE9es, \xE9goutt\xE9es|19|1.6|1.9|0.3
+53100|Banane plantain, crue|132|1.3|29.6|0.4
+53101|Banane plantain, cuite|125|0.8|28.9|0.2
+13005|Banane, chair sans peau, crue|88|1.1|19.7|0.2
+13089|Banane, chair sans peau, s\xE8che|365|3.9|78.4|1.8
+26205|Bar commun ou loup (M\xE9diterran\xE9e), sauvage, cru|98|20.1|0|1.9
+26206|Bar commun ou loup (M\xE9diterran\xE9e), \xE9levage, cru|124|21.4|0|4.2
+26072|Bar commun ou loup, cru|86|19.1|0.9|0.7
+27030|Bar commun ou loup, r\xF4ti/cuit au four|151|22.2|1|6.5
+26001|Bar ray\xE9 ou bar d'Am\xE9rique, cru|113|20.3|0|3.6
+31098|Barre chocolat au lait avec nougat|532|5.8|60.5|29
+31071|Barre chocolat\xE9e aux fruits secs|494|7.2|57.6|26
+31000|Barre chocolat\xE9e biscuit\xE9e|492|5.6|61.4|24.1
+31001|Barre chocolat\xE9e non biscuit\xE9e enrob\xE9e|496|3.7|66.4|24.1
+31102|Barre c\xE9r\xE9ali\xE8re "\xE9quilibre" au chocolat, enrichie en vitamines et min\xE9raux|407|6|70.3|10.9
+31101|Barre c\xE9r\xE9ali\xE8re "\xE9quilibre" aux fruits, enrichie en vitamines et min\xE9raux|382|6.1|73.3|6.5
+31106|Barre c\xE9r\xE9ali\xE8re au chocolat|451|6.5|73|14.9
+31115|Barre c\xE9r\xE9ali\xE8re au chocolat et aux fruits|419|5.7|70.4|11.8
+31114|Barre c\xE9r\xE9ali\xE8re aux amandes ou noisettes|444|8.7|60.6|18.2
+31113|Barre c\xE9r\xE9ali\xE8re aux fruits|379|5.5|74.1|7.1
+31104|Barre c\xE9r\xE9ali\xE8re di\xE9t\xE9tique hypocalorique|391|5.9|71|11.2
+31100|Barre c\xE9r\xE9ali\xE8re pour petit d\xE9jeuner au lait, au chocolat ou non, enrichie en vitamines et min\xE9raux|382|7.1|79.5|3.2
+31035|Barre glac\xE9e chocolat\xE9e|354|4.8|37|20.5
+31012|Barre ou confiserie chocolat\xE9e au lait|551|8.8|50.9|34.2
+23082|Barre p\xE2tissi\xE8re, pr\xE9emball\xE9e|378|5.4|54.7|14.9
+31002|Barre \xE0 la noix de coco, enrob\xE9e de chocolat|475|3.9|60.2|23.8
+37000|Base de pizza (p\xE2te et sauce \xE0 la cr\xE8me), crue|261|7.7|51.1|2.6
+37002|Base de pizza (p\xE2te et sauce \xE0 la tomate), crue|232|6.9|44.6|2.7
+11033|Basilic, frais|35|3.1|3.4|0.6
+11032|Basilic, s\xE9ch\xE9|244|23|10.1|4.1
+20123|Batavia, crue|15|1.2|1.8|0.2
+26208|Baudroie rousse ou Lotte, crue|70|16.7|0|0.4
+12105|Beaufort|404|26.1|0.7|33
+10023|Beignet de crevette|260|6.5|35.5|10
+25556|Beignet de l\xE9gumes|140|4|12.1|8
+25551|Beignet de viande, volaille ou poisson, fait maison, cuit|238|18.7|10|13.5
+23881|Beignet ou donut fourr\xE9 aux fruits (fourrage type confiture), pr\xE9emball\xE9|391|5.1|49.5|19
+23885|Beignet ou donut fourr\xE9 ou napp\xE9 go\xFBt chocolat ou chocolat noisette, pr\xE9emball\xE9|407|5.3|48|21
+23880|Beignet ou donut rond moelleux, sans fourrage, saupoudr\xE9 de sucre|404|7.2|39.4|23.7
+20004|Bette ou blette, c\xF4te (sans feuille), crue|13|1|1.6|0.2
+20005|Bette ou blette, c\xF4te (sans feuille), cuite|11|0.7|1.2|0.2
+20301|Bette ou blette, c\xF4te et feuille, bouillie/cuite \xE0 l'eau|16|0.9|1.4|0.3
+20091|Betterave rouge, crue|40|1.6|6.3|0.2
+20003|Betterave rouge, cuite|42|1.4|7.1|0.4
+15202|Beurre de cacahu\xE8te ou p\xE2te d'arachide|643|25.4|17.3|51.4
+16412|Beurre ou assimil\xE9 all\xE9g\xE9 (l\xE9ger ou \xE0 teneur r\xE9duite en mati\xE8re grasse), doux (aliment moyen)|367|0.3|3.7|39.1
+16414|Beurre ou assimil\xE9 sans pr\xE9cision sur la teneur en mati\xE8re grasse, doux (aliment moyen)|731|0.6|0.9|80.5
+16413|Beurre sans pr\xE9cision sur la teneur en mati\xE8re grasse (all\xE9g\xE9 ou non), demi-sel (aliment moyen)|712|0.8|0.5|78.6
+16416|Beurre \xE0 39-41% MG, l\xE9ger, demi-sel|376|0|4|40
+16415|Beurre \xE0 39-41% MG, l\xE9ger, doux|390|0.2|3.6|41.7
+16411|Beurre \xE0 60-62% MG, \xE0 teneur r\xE9duite en mati\xE8re grasse, demi-sel|555|0.9|0.5|61
+16410|Beurre \xE0 60-62% MG, \xE0 teneur r\xE9duite en mati\xE8re grasse, doux|550|0.6|0.7|60.6
+16400|Beurre \xE0 80% MG minimum, doux|753|0.6|0.7|83
+16404|Beurre \xE0 80% MG minimum, doux, tendre|755|0.7|0.5|83.4
+16402|Beurre \xE0 80% MG, demi-sel|725|0.8|0.5|80
+16403|Beurre \xE0 80% MG, sal\xE9|732|0.5|0.7|80.8
+11507|Bicarbonate de soude|0|0.1|0|0
+10000|Bigorneau, cuit|109|16.3|3|3.5
+7340|Biscotte au bl\xE9 complet|389|12.4|66|5.9
+7302|Biscotte au germe de bl\xE9|386|11.1|69.9|5.4
+7330|Biscotte aux c\xE9r\xE9ales|404|12.6|68.1|7.3
+7301|Biscotte brioch\xE9e|440|9.4|72.1|11.3
+7300|Biscotte classique|394|11|73.2|5.4
+7310|Biscotte, sans sel ajout\xE9|402|11.6|74.7|5.1
+24686|Biscuit (g\xE9noise), fourr\xE9 aux fruits (ex : orange, cerise\u2026), napp\xE9 de chocolat|395|3.9|66.6|11.7
+24678|Biscuit (g\xE9noise), napp\xE9 aux fruits, type barquette|341|4.4|74.4|2.1
+24051|Biscuit (g\xE9noise), napp\xE9 de chocolat, type barquette|489|7.4|59.5|23.9
+38408|Biscuit ap\xE9ritif, cr\xEApe dentelle fourr\xE9e, pr\xE9emball\xE9e|555|9.3|48.8|35.6
+38109|Biscuit ap\xE9ritif, mini-chou fourr\xE9, pr\xE9emball\xE9|651|10.7|28.2|54.7
+24224|Biscuit au chocolat fourr\xE9 ("sandwich\xE9") parfum vanille, rond, noir et blanc|480|5.1|69.2|19.6
+23050|Biscuit de Savoie|260|6|56.3|0.8
+24061|Biscuit meringu\xE9 fourr\xE9 (chocolat, noisette, noix de coco\u2026), napp\xE9 ou sur base de chocolat|540|7.7|54.5|31.5
+24680|Biscuit moelleux fourr\xE9 \xE0 l'orange et enrob\xE9 de sucre glace|359|4.1|80|2.1
+38399|Biscuit ou cracker ap\xE9ritif (aliment moyen)|480|10.2|61.2|20.9
+38410|Biscuit ou cracker ap\xE9ritif, feuillet\xE9 (fl\xFBtes, torsades, palmiers\u2026), au fromage|524|13.1|50.2|29.6
+38407|Biscuit ou cracker ap\xE9ritif, feuillet\xE9 (fl\xFBtes, torsades, palmiers\u2026), sans fromage|476|10.9|59.7|20.7
+38413|Biscuit ou cracker ap\xE9ritif, gaufrette fourr\xE9e|585|10.4|39.6|42.4
+38107|Biscuit ou cracker ap\xE9ritif, mini bretzel ou sticks|376|11.2|73.7|3.1
+38419|Biscuit ou cracker ap\xE9ritif, souffl\xE9, go\xFBt bacon|513|6.5|62.2|25.9
+38404|Biscuit ou cracker ap\xE9ritif, souffl\xE9, go\xFBt cacahu\xE8te|487|13.3|54.8|22.9
+38421|Biscuit ou cracker ap\xE9ritif, souffl\xE9, go\xFBt fromage|510|7.3|57.6|27.3
+38106|Biscuit ou cracker ap\xE9ritif, souffl\xE9, go\xFBt pomme de terre|475|4.6|60.6|23
+38420|Biscuit ou cracker ap\xE9ritif, souffl\xE9, nature|464|7.2|64|19.2
+38422|Biscuit ou cracker ap\xE9ritif, souffl\xE9, sans pr\xE9cision (aliment moyen)|535|10.5|48.8|32.6
+38405|Biscuit ou cracker ap\xE9ritif, tuile, \xE0 base de pomme de terre|521|4.6|59.1|28.8
+38411|Biscuit ou cracker ap\xE9ritif, \xE0 base de bl\xE9, assortiment|501|8.9|58.2|25.3
+38401|Biscuit ou cracker ap\xE9ritif, \xE0 base de bl\xE9, au fromage|519|14.8|47|29.4
+38402|Biscuit ou cracker ap\xE9ritif, \xE0 base de bl\xE9, nature ou aromatis\xE9|499|10.4|59.1|23.8
+38403|Biscuit ou cracker ap\xE9ritif, \xE0 base de bl\xE9, nature, all\xE9g\xE9 en mati\xE8re grasse|410|6.5|73.1|9.3
+38416|Biscuit ou cracker ap\xE9ritif, \xE0 base de riz et cacahu\xE8tes enrob\xE9es, m\xE9lange japonais|409|10.8|72|8.3
+24689|Biscuit pour b\xE9b\xE9|439|7.5|73.3|12.3
+24052|Biscuit sec (tartelette), napp\xE9 au chocolat, pr\xE9emball\xE9|504|6.6|59.7|25.6
+24679|Biscuit sec (tartelette), napp\xE9 aux fruits, pr\xE9emball\xE9|424|4.6|71.3|13
+24042|Biscuit sec au chocolat, enrichi en vitamines et min\xE9raux|461|9|61.9|18.3
+24036|Biscuit sec au chocolat, non enrichi|507|7.8|59.5|25.6
+24012|Biscuit sec au chocolat, sans sucres ajout\xE9s, avec \xE9dulcorants, enrichi en vitamines|448|6.8|64.6|21.8
+24006|Biscuit sec au soja, enrichi en vitamines et min\xE9raux|444|10.9|60.3|16.1
+24029|Biscuit sec au s\xE9same, enrichi en vitamines et min\xE9raux|485|11.5|60|21
+24028|Biscuit sec au s\xE9same, non enrichi|496|9.2|60|23.3
+24020|Biscuit sec aux c\xE9r\xE9ales compl\xE8tes|462|7.8|63|18.4
+24004|Biscuit sec aux fruits, hyposod\xE9 ou \xE0 teneur r\xE9duite en sel|448|8.9|64|16
+24430|Biscuit sec aux oeufs \xE0 la cuill\xE8re (cuiller) ou boudoir|366|7.8|74.5|3.4
+24016|Biscuit sec avec tablette de chocolat|485|5.6|68.8|20
+24014|Biscuit sec avec tablette de chocolat et fourrage au lait|512|6.8|62.3|25.6
+24614|Biscuit sec croquant aux amandes (ex. canistrelli)|454|9|68.2|15.4
+24660|Biscuit sec feuillet\xE9, type palmier ou autres, artisanal|499|5.9|47.8|30.4
+24658|Biscuit sec feuillet\xE9, type palmier ou autres, napp\xE9 de chocolat|532|5.9|59.7|29.4
+24659|Biscuit sec feuillet\xE9, type palmier ou autres, pr\xE9emball\xE9|528|6.1|56.8|30
+24615|Biscuit sec fin ou tuile, aux amandes|471|7.8|68|18.1
+24616|Biscuit sec fin ou tuile, saveur citron ou orange|419|6.4|69.7|9.7
+24008|Biscuit sec fourr\xE9 aux fruits, all\xE9g\xE9 en mati\xE8re grasse|391|4.7|75.3|7.2
+24037|Biscuit sec fourr\xE9 \xE0 la p\xE2te ou pur\xE9e de fruits (ex : figue)|421|4.9|71.6|12.3
+24001|Biscuit sec nature|438|7.1|74.9|11.5
+24655|Biscuit sec ou galette \xE0 l'avoine|491|5.6|63.9|22.9
+24654|Biscuit sec ou galette \xE0 l'avoine, napp\xE9e de chocolat|509|5.7|61.3|26
+24015|Biscuit sec petit beurre|450|7.8|73.4|13.3
+24021|Biscuit sec petit beurre au bl\xE9 complet|439|9.2|66.6|13.4
+24017|Biscuit sec petit beurre au chocolat (tablette ou p\xE9pites)|496|6.9|63.8|22.8
+24035|Biscuit sec pour petit d\xE9jeuner, all\xE9g\xE9 en sucres|444|7.8|66.2|15
+24040|Biscuit sec pour petit d\xE9jeuner, au chocolat, non enrichi|447|8.1|62.9|16.4
+24034|Biscuit sec pour petit d\xE9jeuner, sans chocolat, non enrichi|452|7.8|65.8|16.3
+24041|Biscuit sec pour petit d\xE9jeuner, tous parfums, enrichi en vitamines et min\xE9raux|454|7.1|67.3|16.1
+24031|Biscuit sec sans chocolat, all\xE9g\xE9 en mati\xE8re grasse|388|6|71|6
+24019|Biscuit sec sans gluten, au chocolat|504|5|64|24.7
+24018|Biscuit sec sans gluten, petit beurre|460|3.8|79.3|14
+24070|Biscuit sec \xE0 la noix de coco|493|6.3|65.4|22.1
+24002|Biscuit sec \xE0 teneur garantie en vitamines|457|9.6|72.3|14.2
+24003|Biscuit sec \xE0 teneur garantie en vitamines et min\xE9raux|472|10.8|61.1|19.8
+24011|Biscuit sec, assortiment|515|6.4|61.4|26.4
+24010|Biscuit sec, avec mati\xE8re grasse v\xE9g\xE9tale|436|7.2|74|11.7
+24057|Biscuit sec, sabl\xE9, fourr\xE9 aux fruits type lunette de Romans|449|6.1|69.2|16
+24049|Biscuit sec, sabl\xE9, galette ou palet, au beurre|481|6.8|66.8|20
+24050|Biscuit sec, sabl\xE9, galette ou palet, au beurre, au chocolat|499|6.3|63.5|23.7
+24048|Biscuit sec, sabl\xE9, galette ou palet, autre que pur beurre|495|5.7|64.5|23.1
+24054|Biscuit sec, sabl\xE9, galette ou palet, aux fruits|482|5.8|66.3|21
+24038|Biscuit sec, sabl\xE9, napp\xE9 de chocolat|495|6.6|63.5|22.9
+24000|Biscuit sec, sans pr\xE9cision|433|7.8|67.8|13.8
+24013|Biscuit sec, sans sucres ajout\xE9s, avec \xE9dulcorant|429|6.2|72.1|15.7
+24657|Biscuit sec, type batonnet, stick, vrille ou torsade, napp\xE9 de chocolat|510|6.9|63.1|25.1
+24441|Biscuit sec, type langue de chat ou cigarette russe|475|5.3|72.7|17.8
+5001|Bi\xE8re "coeur de march\xE9" (4-5\xB0 alcool)|39|0.4|3.1|0
+5011|Bi\xE8re "de sp\xE9cialit\xE9s" ou d'abbaye, r\xE9gionales ou d'une brasserie (degr\xE9 d'alcool variable)|47|0.5|3.2|0
+5010|Bi\xE8re "sp\xE9ciale" (5-6\xB0 alcool)|56|0.5|4.5|0
+5009|Bi\xE8re blanche|61|0.5|7.5|0.2
+5000|Bi\xE8re brune|40|0.4|4.1|0
+5008|Bi\xE8re faiblement alcoolis\xE9e (3\xB0 alcool)|35|0.3|4.6|0
+5002|Bi\xE8re forte (>8\xB0 alcool)|62|0.5|4.6|0
+5030|Bi\xE8re sans alcool (<1,2\xB0 alcool) et sans sucres ajout\xE9s, aromatis\xE9e ou non|29|0.2|6.1|0.1
+5029|Bi\xE8re sans alcool, sucr\xE9e, aromatis\xE9e ou au jus de fruits|31|0.2|7.4|0
+25001|Blanquette de veau, pr\xE9emball\xE9e|113|15.4|3.1|4
+12526|Bleu de Gex ou fromage bleu du Haut-Jura ou bleu de Septmoncel|364|22.1|0|30.7
+23805|Blinis|270|5.9|34.6|11.5
+9003|Bl\xE9 de Khorasan, cru|342|15.6|59.5|2.1
+9081|Bl\xE9 dur (grains entiers), pr\xE9cuit, cuit, sans sel ajout\xE9|153|5.8|28.2|1.1
+9060|Bl\xE9 dur complet, cru|342|14.7|59.3|2.5
+9080|Bl\xE9 dur complet, pr\xE9cuit, \xE0 cuire|359|14.7|67.7|1.8
+9082|Bl\xE9 dur pr\xE9cuit, cuisin\xE9, en sachet micro-ondable|188|5.2|29.6|4.8
+32130|Bl\xE9 khorasan complet souffl\xE9|378|7.3|80.5|2
+25065|Boeuf aux carottes, pr\xE9emball\xE9|95|13.2|2.9|3.1
+25033|Boeuf bourguignon, pr\xE9emball\xE9|84|10.3|4.2|2.6
+6101|Boeuf brais\xE9|240|32.1|0|12.4
+6003|Boeuf, basse-c\xF4te crue|201|19|1.4|13.2
+6212|Boeuf, bavette d'aloyau crue|133|20.4|0|5.7
+6211|Boeuf, bavette d'aloyau grill\xE9e/po\xEAl\xE9e|162|25|0|6.9
+6202|Boeuf, boule de macreuse crue|118|21.8|0|3.4
+6208|Boeuf, boule de macreuse grill\xE9e/po\xEAl\xE9e|144|26.7|0|4.1
+6214|Boeuf, boule de macreuse r\xF4tie/cuite au four|147|27.3|0|4.2
+6241|Boeuf, collier brais\xE9|184|33|0|5.8
+6240|Boeuf, collier cru|198|20.1|0.8|12.7
+6001|Boeuf, c\xF4te crue|251|18.7|0|19.6
+6103|Boeuf, entrec\xF4te crue|231|19.4|0|17.1
+6100|Boeuf, entrec\xF4te, partie maigre grill\xE9e/po\xEAl\xE9e|198|25.5|0|10.7
+6111|Boeuf, faux-filet cru|152|22.3|0.6|6.7
+6110|Boeuf, faux-filet grill\xE9/po\xEAl\xE9|182|27.1|0|8.2
+6105|Boeuf, faux-filet r\xF4ti/cuit au four|194|28.8|0|8.7
+6116|Boeuf, filet cru|132|21.6|0.2|5
+6102|Boeuf, g\xEEte \xE0 la noix cru|187|20.7|0|11.5
+6104|Boeuf, g\xEEte \xE0 la noix cuit|102|21|0.2|1.9
+6130|Boeuf, hampe crue|154|19|0|8.6
+6131|Boeuf, hampe grill\xE9e/po\xEAl\xE9e|174|21.6|0|9.8
+6151|Boeuf, jarret bouilli/cuit \xE0 l'eau|161|31|0|4.1
+6140|Boeuf, joue crue|136|22.3|0.4|5
+6141|Boeuf, joue, brais\xE9e ou bouillie/cuite \xE0 l'eau|236|39.2|0|8.8
+6204|Boeuf, onglet cru|138|19.9|0.6|6.2
+6205|Boeuf, onglet grill\xE9/po\xEAl\xE9|171|23|0|8.8
+6270|Boeuf, paleron cru|144|21.2|0|6.5
+6271|Boeuf, paleron, brais\xE9 ou bouilli/cuit \xE0 l'eau|251|36.8|0.2|11.4
+6123|Boeuf, plat de c\xF4tes brais\xE9 ou bouilli/cuit \xE0 l'eau|269|37.3|0|13.3
+6122|Boeuf, plat de c\xF4tes cru|287|18.4|0|23.7
+6310|Boeuf, queue bouillie/cuite \xE0 l'eau|196|28|0|9.3
+6311|Boeuf, queue crue|203|21.5|0.2|12.9
+6106|Boeuf, rond de g\xEEte cru|111|22.9|0.4|2
+6210|Boeuf, rosbif r\xF4ti/cuit au four|126|24.1|0.3|3.2
+6206|Boeuf, rumsteck cru|118|23.5|0.4|2.5
+6207|Boeuf, rumsteck grill\xE9/po\xEAl\xE9|138|29|0|2.1
+6252|Boeuf, steak hach\xE9 10% MG cru|170|20|0|10
+6253|Boeuf, steak hach\xE9 10% MG cuit|210|26.1|0|11.8
+6254|Boeuf, steak hach\xE9 15% MG cru|215|20.2|0.5|14.8
+6255|Boeuf, steak hach\xE9 15% MG cuit|239|23.6|0|16.1
+6256|Boeuf, steak hach\xE9 20% MG cru|249|17.2|0|20
+6257|Boeuf, steak hach\xE9 20% MG cuit|265|23|0|19.2
+6250|Boeuf, steak hach\xE9 5% MG cru|130|21.9|0.3|4.6
+6251|Boeuf, steak hach\xE9 5% MG cuit|155|25.5|0|5.8
+6259|Boeuf, steak hach\xE9, cuit (aliment moyen)|229|23.8|0|14.9
+6201|Boeuf, steak ou bifteck cru|229|18.7|0.1|17.2
+6200|Boeuf, steak ou bifteck grill\xE9/po\xEAl\xE9|128|27.6|0|1.9
+6160|Boeuf, tende de tranche crue|116|23.1|0.6|2.3
+6161|Boeuf, tende de tranche grill\xE9e/po\xEAl\xE9e|141|28.7|0|2.9
+6162|Boeuf, tende de tranche r\xF4tie/cuite au four|146|29.8|0|3
+6231|Boeuf, \xE0 bourguignon ou pot-au-feu, cru|164|24|0|7.5
+6230|Boeuf, \xE0 bourguignon ou pot-au-feu, cuit|172|34|0|4
+6002|Boeuf, \xE9paule crue|130|21.4|0|5
+26100|Bogue, crue|92|17.9|0.5|2
+18904|Boisson au riz, nature, pr\xE9emball\xE9e|52|0.2|10.8|1
+29209|Boisson au soja et jus de fruits concentr\xE9s, pr\xE9emball\xE9e|56|2.3|9.5|1
+18903|Boisson au soja, aromatis\xE9e, sucr\xE9e, enrichie en calcium, pr\xE9emball\xE9e|43|3.3|2.9|1.8
+18902|Boisson au soja, aromatis\xE9e, sucr\xE9e, non enrichie, pr\xE9emball\xE9e|62|3.4|7.5|1.8
+18901|Boisson au soja, nature, enrichie en calcium, pr\xE9emball\xE9e|44|3.8|2.2|2
+18900|Boisson au soja, nature, non enrichie, pr\xE9emball\xE9e|42|3.5|1.9|2.1
+18113|Boisson au soja, pr\xE9emball\xE9e (aliment moyen)|46|3.5|2.9|2
+18062|Boisson au th\xE9, aromatis\xE9e, sans pr\xE9cision sur la teneur en sucres et \xE9dulcorants (aliment moyen)|21|0|5.3|0
+18065|Boisson au th\xE9, aromatis\xE9e, sans sucres ajout\xE9s, avec \xE9dulcorants|1|0|0.2|0
+18075|Boisson au th\xE9, aromatis\xE9e, sucr\xE9e|23|0|5.8|0
+18015|Boisson au th\xE9, aromatis\xE9e, sucr\xE9e, avec \xE9dulcorants|17|0|4.2|0
+18064|Boisson au th\xE9, aromatis\xE9e, \xE0 teneur r\xE9duite en sucres|15|0|3.8|0
+18343|Boisson au(x) fruit(s) et au lait|48|0.7|10.7|0
+18300|Boisson aux fruits avec de la pur\xE9e de fruits type smoothie (teneur en fruits >= 50%), sans sucres ajout\xE9s, rayon frais|68|0.8|12.1|1.4
+18296|Boisson aux fruits avec de la pur\xE9e de fruits type smoothie (teneur en fruits >=50%), enrichie en vitamine(s)|51|0.5|11.5|0.5
+13159|Boisson aux fruits pour b\xE9b\xE9 d\xE8s 4/6mois|35|0.2|8.6|0.2
+18059|Boisson concentr\xE9e \xE0 diluer, sans sucres ajout\xE9s, avec \xE9dulcorants, type "sirop 0%"|20|0.2|3.8|0.2
+18329|Boisson gazeuse aromatis\xE9e, sans fruit, sans pr\xE9cision sur la teneur en sucres et \xE9dulcorants (aliment moyen)|28|0|6.9|0
+18001|Boisson gazeuse aromatis\xE9e, sans fruit, sans sucres ajout\xE9s, avec \xE9dulcorants|0|0|0.1|0
+18026|Boisson gazeuse aromatis\xE9e, sans fruit, sucr\xE9e|34|0|8.3|0
+18078|Boisson gazeuse aromatis\xE9e, sans fruit, sucr\xE9e, avec \xE9dulcorants|22|0|5.6|0
+18340|Boisson gazeuse aux fruits (teneur en fruits < 10%), sans sucres ajout\xE9s, avec \xE9dulcorants|2|0.1|0.5|0
+18345|Boisson gazeuse aux fruits (teneur en fruits < 10%), sans sucres ajout\xE9s, sans \xE9dulcorants|17|0|4.2|0
+18049|Boisson gazeuse aux fruits (teneur en fruits < 10%), sucr\xE9e|34|0|8.4|0
+18033|Boisson gazeuse aux fruits (teneur en fruits < 10%), sucr\xE9e, avec \xE9dulcorants|27|0|6.8|0
+18050|Boisson gazeuse aux fruits (teneur en fruits < 10%), \xE0 teneur r\xE9duite en sucres|29|0|7.2|0.1
+18051|Boisson gazeuse aux fruits (teneur en fruits >= 10% et < 50%), sans sucres ajout\xE9s, avec \xE9dulcorants|4|0|0.9|0
+18019|Boisson gazeuse aux fruits (teneur en fruits >= 10% et < 50%), sucr\xE9e|46|0|11.3|0
+18034|Boisson gazeuse aux fruits (teneur en fruits >= 10% et < 50%), sucr\xE9e, avec \xE9dulcorants|28|0|6.9|0
+18048|Boisson gazeuse aux fruits (teneur en jus non sp\xE9cifi\xE9e), sucr\xE9e (aliment moyen)|45|0|10.9|0
+18341|Boisson gazeuse \xE0 la pomme (teneur en fruits >= 50%), sans sucres ajout\xE9s|30|0|7.5|0
+13182|Boisson infantile c\xE9r\xE9ales lact\xE9es (aliment moyen)|86|2.2|12.6|2.8
+13162|Boisson infantile c\xE9r\xE9ales lact\xE9es aux fruits pour le go\xFBter d\xE8s 4/6 mois|68|1.7|7.7|3
+13161|Boisson infantile c\xE9r\xE9ales lact\xE9es aux l\xE9gumes pour d\xEEner d\xE8s 4/6 mois|82|2.1|11.6|2.8
+13173|Boisson infantile c\xE9r\xE9ales lact\xE9es pour le petit d\xE9jeuner|86|1.9|12.7|2.9
+13170|Boisson infantile c\xE9r\xE9ales lact\xE9es pour le petit d\xE9jeuner d\xE8s 12 mois|86|2.2|12.6|2.8
+13163|Boisson infantile c\xE9r\xE9ales lact\xE9es pour le petit d\xE9jeuner d\xE8s 4/6 mois|81|1.9|12.1|2.7
+13169|Boisson infantile c\xE9r\xE9ales lact\xE9es pour le petit d\xE9jeuner d\xE8s 8/9 mois|81|2.3|11.6|2.8
+13171|Boisson infantile lact\xE9es aux fruits pour le go\xFBter d\xE8s 4/6 mois (sans c\xE9r\xE9ales)|72|1.8|10.4|2.6
+19120|Boisson lact\xE9e aromatis\xE9e (sans pr\xE9cision sur l'ar\xF4me), sucr\xE9e, au lait partiellement \xE9cr\xE9m\xE9, enrichie et/ou restaur\xE9e en vitamine(s) et/ou min\xE9raux (aliment moyen)|61|2.6|10.7|0.8
+19116|Boisson lact\xE9e aromatis\xE9e au caf\xE9, sucr\xE9e, au lait partiellement \xE9cr\xE9m\xE9, enrichie en vitamine(s) et/ou min\xE9raux|51|2.9|8.9|0.4
+19117|Boisson lact\xE9e aromatis\xE9e au caf\xE9, sucr\xE9e, au lait partiellement \xE9cr\xE9m\xE9, non enrichie|70|3|8.8|2.3
+19119|Boisson lact\xE9e aromatis\xE9e au chocolat, sucr\xE9e, au lait partiellement \xE9cr\xE9m\xE9, enrichie en vitamine(s) et/ou min\xE9raux|66|3|10.8|1.1
+19118|Boisson lact\xE9e aromatis\xE9e au chocolat, sucr\xE9e, au lait partiellement \xE9cr\xE9m\xE9, non enrichie|73|3.4|11|1.6
+19127|Boisson lact\xE9e aromatis\xE9e \xE0 la fraise, sucr\xE9e, au lait partiellement \xE9cr\xE9m\xE9, enrichie en vitamine D|59|2.5|10.7|0.7
+19114|Boisson lact\xE9e aromatis\xE9e \xE0 la vanille, sucr\xE9e, au lait partiellement \xE9cr\xE9m\xE9, enrichie en vitamine D|57|2|11|0.6
+18315|Boisson plate au(x) fruits et au(x) l\xE9gume(s)|43|0.3|10|0.1
+18021|Boisson plate aux fruits (teneur en fruits < 10%), sans sucres ajout\xE9s, avec \xE9dulcorants|4|0.1|1|0
+18023|Boisson plate aux fruits (teneur en fruits < 10%), sucr\xE9e|26|0.1|6.4|0.1
+18294|Boisson plate aux fruits (teneur en fruits < 10%), sucr\xE9e, rayon frais, enrichie en vitamine(s)|34|0|8.4|0
+18305|Boisson plate aux fruits (teneur en fruits >= 10% et < 50%), sans sucres ajout\xE9s|13|0.1|3.2|0
+18339|Boisson plate aux fruits (teneur en fruits >= 10% et < 50%), sucr\xE9e|41|0.1|9.9|0.1
+18024|Boisson plate aux fruits (teneur en fruits >= 10% et < 50%), sucr\xE9e, avec \xE9dulcorants|23|0.1|5.8|0.1
+18295|Boisson plate aux fruits (teneur en fruits >= 10% et < 50%), sucr\xE9e, enrichie en vitamine(s)|38|0|9.5|0
+18304|Boisson plate aux fruits (teneur en fruits >= 10% et < 50%), \xE0 teneur r\xE9duite en sucres|19|0.2|4.7|0.2
+18298|Boisson plate aux fruits (teneur en fruits >= 50%), rayon ambiant|42|0.2|10|0.1
+18297|Boisson plate aux fruits (teneur en fruits >= 50%), rayon ambiant, enrichie en vitamine(s)|45|0.2|10.9|0
+18325|Boisson plate aux fruits (teneur en fruits non sp\xE9cifi\xE9e), sans pr\xE9cision sur la teneur en sucres et \xE9dulcorants ni sur l'enrichissement (aliment moyen)|39|0.2|9.4|0.1
+18309|Boisson plate aux fruits (teneur en fruits non sp\xE9cifi\xE9e), sucr\xE9e|46|0.1|11.2|0.1
+18348|Boisson pour le sport, sucr\xE9e|22|0|5.4|0
+18349|Boisson pour le sport, sucr\xE9e, avec \xE9dulcorants|19|0|4.8|0
+18057|Boisson pr\xE9par\xE9e \xE0 partir de boisson concentr\xE9e \xE0 diluer type menthe, fraise, etc, sans sucres ajout\xE9s, avec \xE9dulcorants, type "sirop 0%", dilu\xE9e dans l'eau|6|0.2|1.5|0
+18328|Boisson pr\xE9par\xE9e \xE0 partir de sirop ou de boisson concentr\xE9e \xE0 diluer type menthe, fraise, etc, dilu\xE9e dans l'eau, sans pr\xE9cision sur la teneur en sucres et \xE9dulcorants (aliment moyen)|29|0.1|7.2|0
+18058|Boisson pr\xE9par\xE9e \xE0 partir de sirop \xE0 diluer type menthe, fraise, etc, sucr\xE9, dilu\xE9 dans l'eau|31|0.1|7.7|0
+18029|Boisson rafra\xEEchissante sans alcool (aliment moyen)|28|0.1|6.9|0
+18112|Boisson v\xE9g\xE9tale, pr\xE9emball\xE9e (aliment moyen)|44|2.9|2.4|2.3
+13160|Boisson \xE0 base de plantes pour b\xE9b\xE9|23|0.2|5.8|0.2
+18306|Boisson \xE0 l'aloe vera, sucr\xE9e|33|0.1|8.1|0
+18107|Boisson \xE0 l'amande, nature, sans sucres ajout\xE9s, non enrichie, pr\xE9emball\xE9e|36|1.1|0.7|3.2
+18111|Boisson \xE0 l'amande, pr\xE9emball\xE9e (aliment moyen)|36|1.1|0.7|3.2
+18110|Boisson \xE0 l'amande, sucr\xE9e, enrichie en calcium, pr\xE9emball\xE9e|44|0.7|4|2.8
+18899|Boisson \xE0 l'avoine, nature, sans sucres ajout\xE9s, non enrichie, pr\xE9emball\xE9e|41|0.2|7.8|1.1
+18326|Boisson \xE0 l'eau min\xE9rale ou de source, aromatis\xE9e, sans pr\xE9cision sur la teneur en sucres et \xE9dulcorants (aliment moyen)|2|0|0.5|0
+18030|Boisson \xE0 l'eau min\xE9rale ou de source, aromatis\xE9e, sans sucres ajout\xE9s, avec \xE9dulcorants|0|0|0|0
+18028|Boisson \xE0 l'eau min\xE9rale ou de source, aromatis\xE9e, sans sucres ajout\xE9s, sans \xE9dulcorants|0|0|0|0
+18012|Boisson \xE0 l'eau min\xE9rale ou de source, aromatis\xE9e, sucr\xE9e|16|0|4|0
+18906|Boisson \xE0 la ch\xE2taigne, nature, pr\xE9emball\xE9e|68|0.2|13.5|1.4
+18907|Boisson \xE0 la noix de coco, nature, pr\xE9emball\xE9e|30|0.2|2.8|2.1
+18347|Boisson \xE0 la s\xE8ve de bouleau|3|0.1|0.7|0.1
+18324|Boisson \xE9nergisante, sans pr\xE9cision sur la teneur en sucres et \xE9dulcorants (aliment moyen)|35|0.1|8.8|0
+18353|Boisson \xE9nergisante, sans sucres ajout\xE9s, avec \xE9dulcorants, enrichie en vitamines|9|0.1|2.1|0
+18352|Boisson \xE9nergisante, sucr\xE9e|41|0.1|10.2|0
+18354|Boisson \xE9nergisante, sucr\xE9e, avec \xE9dulcorants|28|0|6.9|0
+31028|Bonbon drag\xE9ifi\xE9|378|0.5|89.9|1.9
+31059|Bonbon dur et sucette|384|0.2|95.3|0.2
+31128|Bonbon dur et sucette, sans sucres|235|0.1|96|0.4
+31124|Bonbon dur type collier, sifflet, sucette, pastille, au dextrose|376|0|91.1|1.4
+31094|Bonbon dur, au caramel|416|1.3|86.6|7.1
+31060|Bonbon g\xE9lifi\xE9|339|4.9|76.9|0.5
+31112|Bonbon g\xE9lifi\xE9 \xE0 la r\xE9glisse, type rouleau ou batonnet|347|3.6|75.6|1.6
+31097|Bonbon tendre|392|0.9|84.3|5.1
+31081|Bonbon tendre, au caramel|415|2.2|79.1|10
+31122|Bonbon tendre, au caramel enrob\xE9 de chocolat|446|3.3|69.6|16.8
+26101|Bonite ou bonite \xE0 dos ray\xE9, crue|161|22.3|0|8
+12065|Bouch\xE9e ap\xE9ritive de fromage au lait de vache non affin\xE9, fourr\xE9e ou enrob\xE9e|274|11.1|2.9|24
+31063|Bouch\xE9e chocolat fourrage fruits \xE0 coques et/ou pralin\xE9|558|9.1|51.5|34.7
+25503|Bouch\xE9e \xE0 la reine, au poisson et fruits de mer, faite maison|208|6.7|13.7|13.8
+25580|Bouch\xE9e \xE0 la reine, garnie (aliment moyen)|252|6.4|19.1|16.3
+25412|Bouch\xE9e \xE0 la reine, \xE0 la viande/volaille/quenelle|296|6.1|24.5|18.9
+31091|Bouch\xE9e/bonbon au chocolat fourrage gaufrettes ou biscuit|521|6.5|55.1|29.4
+25224|Bouch\xE9es ou \xE9minc\xE9 au soja et bl\xE9 (ne convient pas aux v\xE9ganes ou v\xE9g\xE9taliens), pr\xE9emball\xE9|185|19.3|8.2|7
+25223|Bouch\xE9es ou \xE9minc\xE9 v\xE9g\xE9tal au soja et bl\xE9 (convient aux v\xE9ganes ou v\xE9g\xE9taliens), pr\xE9emball\xE9|157|21.3|6.8|3.7
+8742|Boudin antillais, \xE0 cuire|231|11.5|9.2|16.5
+8803|Boudin blanc truff\xE9, \xE0 cuire|247|10.6|9|18.4
+8800|Boudin blanc, grill\xE9/po\xEAl\xE9|220|9.9|6.6|17.1
+8801|Boudin blanc, \xE0 cuire|244|10|3.6|21
+8704|Boudin noir, grill\xE9/po\xEAl\xE9|246|11.9|3.8|20.3
+8703|Boudin noir, \xE0 cuire|297|12.2|0.3|27.1
+8705|Boudin, grill\xE9/po\xEAl\xE9 (aliment moyen)|238|11.3|4.6|19.4
+11001|Bouillon de boeuf, d\xE9shydrat\xE9|232|10.2|18|13.3
+25930|Bouillon de boeuf, d\xE9shydrat\xE9 reconstitu\xE9|6|0.8|0.4|0.1
+11041|Bouillon de l\xE9gumes, d\xE9shydrat\xE9|287|9.7|26|16
+25948|Bouillon de l\xE9gumes, d\xE9shydrat\xE9 reconstitu\xE9|5|0.3|0.5|0.2
+25971|Bouillon de viande et l\xE9gumes type pot-au-feu, d\xE9graiss\xE9, d\xE9shydrat\xE9|197|10.8|30.9|3.1
+25970|Bouillon de viande et l\xE9gumes type pot-au-feu, non d\xE9graiss\xE9, d\xE9shydrat\xE9|212|11.6|28.9|5.4
+25909|Bouillon de viande et l\xE9gumes type pot-au-feu, pr\xEAt \xE0 consommer|6|0.5|0.2|0.3
+11174|Bouillon de volaille, d\xE9shydrat\xE9|193|13|17|8
+25947|Bouillon de volaille, d\xE9shydrat\xE9 reconstitu\xE9|7|1.2|0.3|0.1
+32133|Boules de ma\xEFs souffl\xE9es au miel, enrichies en vitamines et min\xE9raux|384|5.6|86.6|0.9
+32129|Boules de ma\xEFs souffl\xE9es au miel, non enrichies en vitamines et min\xE9raux|389|5.8|87.3|1.4
+12064|Boulette d'Avesne|355|20.5|0|30
+25589|Boulette v\xE9g\xE9tale au soja et/ou bl\xE9, pr\xE9emball\xE9e|211|17.6|8|10.6
+25194|Boulettes au boeuf et \xE0 l'agneau (type kefta), pr\xE9emball\xE9es, crues|220|14.9|9.7|13.3
+25221|Boulettes au boeuf et \xE0 l'agneau (type kefta), pr\xE9emball\xE9es, cuites|235|15.7|7.5|15.7
+25163|Boulettes au boeuf, cuites|217|18.5|5.7|13.3
+25211|Boulettes au boeuf, \xE0 la sauce tomate, pr\xE9emball\xE9es|117|9|5.5|6.5
+25186|Boulettes au porc et au boeuf (\xE0 la su\xE9doise), pr\xE9emball\xE9es, crues|254|17.4|4.8|18.2
+25222|Boulettes au porc et au boeuf (\xE0 la su\xE9doise), pr\xE9emball\xE9es, cuites|258|14.4|7.7|18.6
+9690|Boulgour de bl\xE9, cru|347|12.6|65.8|1.4
+9691|Boulgour de bl\xE9, cuit, sans sel ajout\xE9|131|4.6|24.1|1
+28503|Bresaola|172|32.8|0.5|4.3
+7263|Bretzel, pain frais|330|10.1|54.6|7.1
+25557|Brick \xE0 l'oeuf, fait maison, cuit|255|10.4|12.3|18.1
+25559|Brick \xE0 la pomme de terre, fait maison, cuit|215|3.2|19.6|13.4
+12021|Brie de Meaux|276|21|1.2|20.7
+12022|Brie de Melun|288|21.6|0|22.2
+12020|Brie, sans pr\xE9cision|345|17.3|0.7|30.4
+7735|Brioche (ou briochettes) aux p\xE9pites de chocolat ou fourr\xE9e au chocolat, pr\xE9emball\xE9e|352|8.2|51.1|12.1
+7738|Brioche fourr\xE9e aux fruits, pr\xE9emball\xE9e|326|5.8|52.4|9
+7739|Brioche fourr\xE9e cr\xE8me p\xE2tissi\xE8re (type "chinois"), pr\xE9emball\xE9e|267|5.8|45.7|6
+7742|Brioche nature, artisanale|420|11.3|50.7|19.1
+7740|Brioche nature, pr\xE9emball\xE9e|356|8|52.7|12.1
+7745|Brioche pur beurre (ex : g\xE2che vend\xE9enne) nature, pr\xE9emball\xE9e|361|8.2|51.1|13.3
+7746|Brioche, sans pr\xE9cision (aliment moyen)|363|8.4|52.1|13
+27011|Brochet, cru|88|18.8|1|0.9
+27002|Brochet, r\xF4ti/cuit au four|100|23.1|0|0.9
+25541|Brochette d'agneau|137|13.2|2.5|7.9
+25585|Brochette de boeuf, cuite|136|21.9|0.3|5.2
+25540|Brochette de crevettes|140|16.4|1.6|7.4
+25539|Brochette de poisson|127|18|0.9|5.7
+25566|Brochette de porc, crue|131|15.6|2.1|6.5
+25586|Brochette de volaille, cuite|134|23.1|1.4|4
+25506|Brochette mixte de viande|208|19.7|1|13.8
+20350|Brocoli, bouilli/cuit \xE0 l'eau (aliment moyen)|22|2.2|1|0.5
+20302|Brocoli, bouilli/cuit \xE0 l'eau, croquant|22|2.5|1.2|0.4
+20303|Brocoli, bouilli/cuit \xE0 l'eau, fondant|22|2.2|1|0.5
+20057|Brocoli, cru|32|2.9|2.1|0.4
+20351|Brocoli, cuit (aliment moyen)|30|3.2|1.8|0.6
+20304|Brocoli, cuit \xE0 la vapeur|38|4.1|2.5|0.7
+20259|Brocoli, pur\xE9e|29|2.5|2.8|0.4
+20204|Brocoli, surgel\xE9, cru|26|2.8|1.5|0.4
+12071|Brousse (fromage de brebis frais au lactos\xE9rum)|142|9.2|4.8|9.4
+23031|Brownie au chocolat et aux fruits \xE0 coques, pr\xE9emball\xE9|466|6.6|45.9|27.7
+23032|Brownie au chocolat, pr\xE9emball\xE9|458|5.9|50.6|25.4
+20296|Br\xE8des chou de Chine ou bok choy ou pak cho\xEF, tiges et feuilles, cuites \xE0 la vapeur, pr\xE9lev\xE9es \xE0 La R\xE9union (Brassica rapa subsp. Chinensis)|16|1.7|1.7|0.1
+26170|Br\xE8me, cru|108|16.9|1|4
+10019|Bulot ou buccin, cru|131|23.8|7.6|0.6
+10020|Bulot ou buccin, cuit|98|20.7|2.7|0.5
+25416|Burger au poisson, de restauration rapide|263|12.2|26.7|11.5
+25502|Burger au poulet, de restauration rapide|249|12.7|23.8|11
+25643|Burger au poulet, pr\xE9emball\xE9|230|12.4|25.2|8.4
+12072|Burrata|259|10.6|0.9|23.4
+25459|Burritos au boeuf|170|8|14.3|8.5
+25229|B\xE2tonnet pan\xE9 soja et bl\xE9 (convient aux v\xE9ganes ou v\xE9g\xE9taliens), pr\xE9emball\xE9e|245|16.9|18.8|10
+23030|B\xFBche de No\xEBl p\xE2tissi\xE8re|363|4.2|39.8|20.4
+39533|B\xFBche glac\xE9e|219|2.7|29.8|9.6
+26125|Cabillaud ou morue du Pacifique, cru|65|15.3|0|0.4
+26043|Cabillaud, cru|77|18.1|0|0.6
+26025|Cabillaud, cuit \xE0 la vapeur|106|24.5|0|0.9
+25997|Cabillaud, cuit, sans pr\xE9cision (aliment moyen)|100|23.3|0|0.8
+26023|Cabillaud, r\xF4ti/cuit au four|95|22.3|0|0.6
+15058|Cacahu\xE8te caram\xE9lis\xE9e ou chouchou|544|14.8|51.4|29.7
+38406|Cacahu\xE8te enrob\xE9e d'un biscuit sal\xE9 ou aromatis\xE9, pour ap\xE9ritif|518|15.8|45.4|29.7
+31042|Cacahu\xE8te enrob\xE9e de chocolat drag\xE9ifi\xE9e|499|9.5|55.9|25
+15037|Cacahu\xE8te, grill\xE9e \xE0 sec, sal\xE9e|615|24.8|17.9|47.7
+15057|Cacahu\xE8te, grill\xE9e, aromatis\xE9e|598|26.1|14.6|46.6
+15002|Cacahu\xE8te, grill\xE9e, sal\xE9e|635|26.2|14.2|50.8
+15053|Cacahu\xE8te, grill\xE9e, sans sel ajout\xE9|644|26.9|14.4|51.9
+15001|Cacahu\xE8te, sans sel ajout\xE9|623|26.1|14.8|49.1
+18100|Cacao, sans sucres ajout\xE9s, poudre soluble|387|22.4|11.6|20.6
+18163|Caf\xE9 au lait ou cappuccino au chocolat, poudre soluble|384|11|63|9
+18160|Caf\xE9 au lait ou cappuccino, poudre soluble|416|11.9|70.1|8.8
+18151|Caf\xE9 au lait, caf\xE9 cr\xE8me ou cappuccino, instantan\xE9 ou non, sans sucres ajout\xE9s, pr\xEAt \xE0 boire|22|1.4|2.3|0.8
+18072|Caf\xE9 d\xE9caf\xE9in\xE9, instantan\xE9, sans sucres ajout\xE9s, pr\xEAt \xE0 boire|2|0.1|0.4|0
+18070|Caf\xE9 d\xE9caf\xE9in\xE9, non instantan\xE9, sans sucres ajout\xE9s, pr\xEAt \xE0 boire|4|0.1|0.6|0.2
+18071|Caf\xE9 expresso, non instantan\xE9, sans sucres ajout\xE9s, pr\xEAt \xE0 boire|7|0.2|1.2|0.2
+18069|Caf\xE9, d\xE9caf\xE9in\xE9, poudre soluble|352|11.6|76|0.2
+18073|Caf\xE9, instantan\xE9, sans sucres ajout\xE9s, pr\xEAt \xE0 boire|2|0.1|0.3|0
+18003|Caf\xE9, moulu|341|13.9|20.3|13.9
+18004|Caf\xE9, non instantan\xE9, sans sucres ajout\xE9s, pr\xEAt \xE0 boire|6|0.2|1.4|0
+18005|Caf\xE9, poudre soluble|291|18.5|41.9|1.1
+36101|Caille, viande crue|128|21.8|0|4.5
+36100|Caille, viande et peau crues|140|19.6|0|6.8
+36102|Caille, viande et peau cuites|206|26.8|0|10.9
+23909|Cake aux fruits (confits et/ou raisins secs), pr\xE9emball\xE9|360|4.2|55.2|12.6
+7814|Cake sal\xE9 (garniture : fromage, l\xE9gumes, viande, poisson, volaille, etc.), pr\xE9emball\xE9|321|11.6|25.6|18.4
+31092|Calisson d'Aix en Provence|440|8|59.8|18
+10037|Calmar ou calamar ou encornet, bouilli/cuit \xE0 l'eau|149|32.5|1.6|1.4
+10001|Calmar ou calamar ou encornet, cru|77|14.4|2.2|1.2
+10084|Calmar ou calamar ou encornet, frit ou po\xEAl\xE9 avec mati\xE8re grasse|173|17.9|8.4|7.5
+10002|Calmar ou calamar ou encornet, \xE0 la romaine (beignet), pr\xE9emball\xE9|229|8.7|26.7|9.5
+12006|Camembert au lait cru ou thermis\xE9|267|20.3|0|20.3
+12007|Camembert au lait pasteuris\xE9|275|18.8|1.3|21.5
+12001|Camembert, sans pr\xE9cision sur le type de lait (pasteuris\xE9 ou cru)|280|19.1|0|22.5
+25058|Canard en sauce (poivre vert, chasseur, etc.), pr\xE9emball\xE9|145|9.6|10.2|7.3
+36203|Canard, cuisse avec peau, sans os, crue|104|18.7|0.3|3.1
+36206|Canard, magret cru|337|17.9|0.1|29.4
+8111|Canard, magret fum\xE9|362|18|0.5|32
+36205|Canard, magret grill\xE9/po\xEAl\xE9|188|26.7|0|9.1
+36201|Canard, viande crue|127|18.3|0|6
+36204|Canard, viande et peau crues|273|17.4|0|22.6
+36200|Canard, viande et peau r\xF4ties/cuites au four|331|19|0|28.4
+36202|Canard, viande r\xF4tie/cuite au four|194|23.3|0|11.2
+12325|Cancoillotte (sp\xE9cialit\xE9 fromag\xE8re fondue)|151|13.6|0.5|10.5
+23022|Canel\xE9|298|4.9|61|3.2
+13178|Canneberge ou cranberry, s\xE9ch\xE9e, sucr\xE9e|332|0.2|76.4|1
+11025|Cannelle, poudre|243|4|27.5|1.2
+12724|Cantal|378|24.8|0|31
+12722|Cantal entre-deux|383|26.1|0|30.5
+12109|Cantal jeune|363|24.2|0|29.1
+26108|Capelan, cru|90|18.7|0|1.7
+13054|Carambole, chair et peau, crue|28|1|3.8|0.3
+31046|Caramel liquide ou nappage caramel|324|0|81|0
+26157|Carangue, cru|104|19.9|0|2.7
+11075|Cardamome, poudre|321|10.8|40.5|6.7
+26084|Cardine franche, crue|93|19.9|0|1.5
+20054|Cardon, cru|14|0.7|1.7|0.1
+20241|Cardon, cuit|22|0.8|3.6|0.1
+20007|Carotte, appertis\xE9e, \xE9goutt\xE9e|22|0.7|3.3|0.2
+20352|Carotte, bouillie/cuite \xE0 l'eau (aliment moyen)|30|0.2|5.7|0.1
+20305|Carotte, bouillie/cuite \xE0 l'eau, croquante|33|0.8|6.3|0.1
+20306|Carotte, bouillie/cuite \xE0 l'eau, fondante|30|0.2|5.7|0.1
+20009|Carotte, crue|30|0.8|5.2|0.2
+20353|Carotte, cuite (aliment moyen)|33|0.4|6.2|0.2
+20307|Carotte, cuite \xE0 la vapeur|40|0.6|7.3|0.3
+20092|Carotte, d\xE9shydrat\xE9e|317|8.1|56|1.5
+20261|Carotte, pur\xE9e|30|0.9|5.1|0.1
+20298|Carotte, pur\xE9e cuisin\xE9e \xE0 la cr\xE8me, pr\xE9emball\xE9e|44|1.4|4.6|1.6
+20208|Carotte, surgel\xE9e, crue|34|0.8|5|0.5
+25538|Carpaccio de boeuf, avec marinade (huile, herbes, fromage), fait maison|271|15.2|0.6|23
+25537|Carpaccio de saumon avec marinade, fait maison|238|16.9|0.2|18.8
+27004|Carpe, r\xF4tie/cuite au four|151|21.6|0|7.2
+27003|Carpe, \xE9levage, crue|114|17.7|0|4.8
+26055|Carrelet ou plie ou plie commune, cru|89|20|0|0.9
+26003|Carrelet ou plie ou plie commune, cuit \xE0 la vapeur|93|19|0|1.9
+26002|Carrelet ou plie ou plie commune, pan\xE9, frit|271|14.3|15.2|16.8
+12025|Carr\xE9 de l'Est|318|18|0.8|27
+11064|Carvi, graine|334|19.8|11.9|14.6
+13007|Cassis, cru|70|1.4|9.7|0.4
+25099|Cassoulet au canard ou oie, appertis\xE9|161|10.5|10.1|7.9
+25098|Cassoulet au porc, appertis\xE9|132|8.3|8.6|6.3
+25002|Cassoulet, appertis\xE9|129|8.1|9.4|5.8
+25624|Caviar d'aubergine, pr\xE9emball\xE9|154|1.3|4.4|13.8
+11215|Caviar de tomates|218|2.2|6.8|19.2
+26005|Caviar, semi-conserve|254|25|0|17.1
+14006|Cerf, viande crue|114|23|0|2.4
+14007|Cerf, viande r\xF4tie/cuite au four|150|30.2|0|3.2
+11002|Cerfeuil, frais|48|3.3|6.2|0.6
+10999|Cerfeuil, s\xE9ch\xE9|302|23.2|37.8|3.9
+13008|Ceriser, chair et peau, sans noyau, crue|54|0.8|13|0.1
+30730|Cervelas|278|11.9|1.6|24.8
+30731|Cervelas obernois|305|13|1|27.5
+30732|Cervelas \xE0 l'ail, pur porc|297|12.5|0.2|27.4
+40002|Cervelle, agneau, crue|121|10.4|0.5|8.6
+40003|Cervelle, agneau, cuite|142|12.6|0.2|10.2
+40004|Cervelle, porc, brais\xE9e|174|12.4|0|13.8
+40005|Cervelle, porc, crue|128|10.3|1|9.2
+40006|Cervelle, veau, crue|116|10.3|0.3|8.2
+40007|Cervelle, veau, cuite|135|11.5|0.6|9.6
+12830|Chabichou (fromage de ch\xE8vre)|305|19|1.5|24.8
+30050|Chair \xE0 saucisse crue|323|14.7|0.6|29.1
+30051|Chair \xE0 saucisse, pur porc, crue|258|16.9|0|21.2
+5207|Champagne|76|0.3|1.4|0
+20079|Champignon de Paris ou champignon de couche, appertis\xE9, \xE9goutt\xE9|18|2|0.6|0.4
+20102|Champignon de Paris ou champignon de couche, bouilli/cuit \xE0 l'eau|29|2.2|3|0.5
+20056|Champignon de Paris ou champignon de couche, cru|21|2.1|1.8|0.4
+20125|Champignon de Paris ou champignon de couche, saut\xE9/po\xEAl\xE9, sans mati\xE8re grasse|38|4.4|4.5|0.6
+20228|Champignon de Paris ou champignon de couche, surgel\xE9, cru|16|1.9|0.9|0.2
+20103|Champignon, chanterelle ou girolle, crue|25|1.5|1.8|0.5
+20160|Champignon, c\xE8pe, cru|29|3.2|2|0.5
+20212|Champignon, lentin comestible ou shiitak\xE9, cuit|61|1.6|12.3|0.2
+20211|Champignon, lentin comestible ou shiitak\xE9, s\xE9ch\xE9|316|9.6|63.9|1
+20105|Champignon, morille, crue|24|3.1|0.1|0.6
+20114|Champignon, pleurote, crue|27|3.3|1.5|0.4
+20011|Champignon, tout type, appertis\xE9, \xE9goutt\xE9|25|1.9|2.6|0.3
+20010|Champignon, tout type, cru|24|2.4|2.2|0.3
+25605|Champignons \xE0 la grecque, pr\xE9emball\xE9s|76|2.1|3.5|5.5
+15063|Chanvre ou ch\xE8nevis, graine d\xE9cortiqu\xE9e|617|37.2|5.4|48.8
+12028|Chaource|278|17|0.6|22.9
+7500|Chapelure|365|10.3|74.3|1.6
+36050|Chapon, viande et peau crues|195|19.9|0|12.8
+36051|Chapon, viande et peau r\xF4ties/cuites au four|221|29|0|11.7
+30900|Charcuterie (aliment moyen)|241|18.6|1.9|17.5
+23531|Charlotte aux fruits|200|5.2|28.2|6.6
+23480|Chausson aux pommes|360|4.2|42.2|18.7
+13177|Chayote ou christophine ou chouchou, bouillie/cuite \xE0 l'eau|22|0.6|2.3|0.5
+20297|Chayote ou christophine ou chouchou, chair sans peau, sans noyau, cuite \xE0 la vapeur, pr\xE9lev\xE9e \xE0 La R\xE9union (Sechium edule)|21|0.6|3.5|0.1
+13128|Chayote ou christophine ou chouchou, crue|19|0.8|2.8|0.1
+12726|Cheddar|399|24.2|1.2|32.6
+25414|Cheeseburger, de restauration rapide|290|14|22.3|15.8
+25644|Cheeseburger, pr\xE9emball\xE9|265|13.6|22.7|13
+23001|Cheesecake, pr\xE9emball\xE9|337|5.4|34.1|19.7
+6905|Cheval, entrec\xF4te crue|118|22.1|0|3.3
+6908|Cheval, entrec\xF4te grill\xE9e/po\xEAl\xE9e|169|28.2|0|6.2
+6904|Cheval, faux-filet cru|121|22.2|0|3.6
+6907|Cheval, faux-filet grill\xE9/po\xEAl\xE9|163|26.6|0|6.3
+6909|Cheval, faux-filet r\xF4ti/cuit au four|173|28.3|0|6.7
+6901|Cheval, steak ou bifteck cru|129|21.4|0.4|4.6
+6903|Cheval, tende de tranche crue|106|22.7|0|1.7
+6906|Cheval, tende de tranche grill\xE9e/po\xEAl\xE9e|135|27.9|0|2.6
+6910|Cheval, tende de tranche r\xF4tie/cuite au four|144|29.7|0|2.8
+6900|Cheval, viande crue|132|20.2|0.5|5.5
+6902|Cheval, viande r\xF4tie/cuite au four|138|28|0|2.9
+21800|Chevreau, viande crue|103|20.6|0|2.3
+21801|Chevreau, viande cuite|136|27.1|0|3
+14005|Chevreuil, viande crue|110|23|0|2
+14000|Chevreuil, viande r\xF4tie/cuite au four|174|32.6|0|4.8
+12846|Chevrot (fromage de ch\xE8vre)|263|16.9|1.4|21.1
+31121|Chewing-gum, sans pr\xE9cision sur la teneur en sucres (aliment moyen)|263|0.2|79.9|0.4
+31054|Chewing-gum, sans sucres|206|0.2|76|0.2
+31007|Chewing-gum, sucr\xE9|360|0.2|86.4|0.7
+15047|Chia, graine, s\xE9ch\xE9e|454|19.5|7.7|30.7
+18162|Chicor\xE9e et caf\xE9, instantan\xE9, sans sucres ajout\xE9s, pr\xEAte \xE0 boire (reconstitu\xE9e avec de l'eau)|28|0.6|6.1|0.1
+18153|Chicor\xE9e et caf\xE9, instantan\xE9, sans sucres ajout\xE9s, pr\xEAte \xE0 boire (reconstitu\xE9e avec du lait demi-\xE9cr\xE9m\xE9)|54|3.7|5.9|1.6
+18150|Chicor\xE9e et caf\xE9, poudre soluble|332|9.3|66.9|0.3
+20162|Chicor\xE9e rouge, crue|19|1.4|1.6|0.1
+20163|Chicor\xE9e verte, crue|16|1.9|0.5|0.5
+18161|Chicor\xE9e, instantan\xE9e, sans sucres ajout\xE9s, pr\xEAte \xE0 boire (reconstitu\xE9e avec du lait demi-\xE9cr\xE9m\xE9)|94|0|7.1|7.1
+18152|Chicor\xE9e, poudre soluble|323|3.3|57.2|2.5
+25111|Chili con carne, pr\xE9emball\xE9|118|7.1|13|3.4
+26236|Chinchard gras, cru|147|19.6|0|7.7
+26235|Chinchard maigre, cru|97|18.7|0|2.4
+26113|Chinchard, cru|116|19|0|4.4
+30115|Chipolata crue|253|15.8|1|20.6
+30005|Chipolata cuite|283|18.8|0.8|22.4
+38105|Chips de ma\xEFs ou tortilla chips, aromatis\xE9|499|6.5|59.1|25.4
+38417|Chips de ma\xEFs ou tortilla chips, nature|488|6.7|62.6|22.5
+4004|Chips de pommes de terre nature ou aromatis\xE9es|532|6|51|32.7
+4038|Chips de pommes de terre nature ou aromatis\xE9es, all\xE9g\xE9es en mati\xE8re grasse (et assimil\xE9s )|481|6.6|61.4|22.1
+4050|Chips de pommes de terre nature ou aromatis\xE9es, sans sel ajout\xE9|503|6.2|47.6|30.8
+4037|Chips de pommes de terre nature ou aromatis\xE9es, \xE0 l'ancienne|551|5.6|46.7|36.9
+38104|Chips, beignet ou p\xE9tale \xE0 la crevette|508|3.1|63.7|26.6
+31009|Chocolat au lait aux c\xE9r\xE9ales croustillantes, tablette|515|7.2|60.6|26.6
+31018|Chocolat au lait aux fruits secs (noisettes, amandes, raisins, praline), tablette|559|8.4|48.7|35.9
+31084|Chocolat au lait fourr\xE9 au pralin\xE9, tablette|559|7.3|52.9|34.9
+31020|Chocolat au lait sans sucres ajout\xE9s, avec \xE9dulcorants, tablette|487|5.8|54.2|34.6
+31004|Chocolat au lait, tablette|550|7.5|58.9|30.8
+31026|Chocolat blanc aux fruits secs (noisettes, amandes, raisins, pralin\xE9) , tablette|579|7.6|48|39.1
+31010|Chocolat blanc, tablette|563|6.2|57.1|34.2
+18106|Chocolat chaud, boisson instantan\xE9e, sucr\xE9e, enrichie en vitamines, pr\xEAte \xE0 boire (reconstitu\xE9e avec du lait demi-\xE9cr\xE9m\xE9)|71|4.1|9.9|1.7
+18104|Chocolat chaud, boisson instantan\xE9e, sucr\xE9e, pr\xEAte \xE0 boire (reconstitu\xE9e avec du lait demi-\xE9cr\xE9m\xE9)|66|3.8|9.5|1.4
+31085|Chocolat noir 40% de cacao et plus, \xE0 p\xE2tisser, tablette|546|6.4|51.4|33.1
+31005|Chocolat noir 50 % de cacao environ, tablette|521|6|53|29.6
+31074|Chocolat noir 70 % de cacao environ, de d\xE9gustation, tablette|591|10.4|26.9|46.3
+31069|Chocolat noir aux fruits (orange, framboise, poire), tablette|539|6.8|45.3|34.4
+31070|Chocolat noir aux fruits secs (noisettes, amandes, raisins, praline), tablette|567|8.7|40.7|39
+31072|Chocolat noir fourrage confiseur \xE0 la menthe|445|2.9|70.2|16
+31080|Chocolat noir fourr\xE9 pralin\xE9, tablette|559|6.4|52.4|34.8
+31030|Chocolat noir sans sucres ajout\xE9s, avec \xE9dulcorants, en tablette|525|8.5|34.1|42.3
+31120|Chocolat, tablette (aliment moyen)|552|7.6|50.4|34.2
+25205|Chop suey (porc ou poulet, l\xE9gumes), pr\xE9emball\xE9|78|5|7.8|3
+30315|Chorizo|425|23.5|1.2|36.1
+30317|Chorizo sup\xE9rieur, doux ou fort, type charcuterie en tranches|320|22.6|1.5|23.9
+30316|Chorizo sup\xE9rieur, doux ou fort, type saucisse s\xE8che|474|20.9|1.9|41.9
+20308|Chou blanc, bouilli/cuit \xE0 l'eau|21|1|3.2|0.1
+20116|Chou blanc, cru|35|1.4|4.6|0.6
+20340|Chou chinois pak cho\xEF ou pak choy (feuilles vertes ressemblant \xE0 des blettes), cru|15|1.5|1.2|0.2
+20339|Chou chinois pak cho\xEF ou pak choy (feuilles vertes ressemblant \xE0 des blettes), cuit|13|1.6|0.8|0.2
+20167|Chou chinois p\xE9-tsa\xEF, cru|16|1.2|2.1|0.2
+20221|Chou chinois p\xE9-tsa\xEF, saut\xE9/po\xEAl\xE9|19|1.1|2.8|0.2
+20077|Chou de Bruxelles, appertis\xE9, \xE9goutt\xE9|38|2.5|4.1|0.5
+20309|Chou de Bruxelles, bouilli/cuit \xE0 l'eau|44|3.2|5.4|0.1
+20058|Chou de Bruxelles, cru|44|3.4|4.6|0.3
+20206|Chou de Bruxelles, surgel\xE9, cru|45|3.8|4.7|0.4
+25106|Chou farci, pr\xE9emball\xE9|95|5.3|2|6.6
+20218|Chou fris\xE9, cru|50|4.3|4.2|0.9
+20219|Chou fris\xE9, cuit|30|1.9|3.6|0.4
+20346|Chou kale, cru|35|2.9|0.3|1.5
+20280|Chou romanesco ou brocoli \xE0 pomme, cru|30|3|2.2|0.3
+20290|Chou romanesco ou brocoli \xE0 pomme, cuit|34|3|2|0.8
+20095|Chou rouge, bouilli/cuit \xE0 l'eau|25|1.5|3.3|0.1
+20014|Chou rouge, cru|26|1.1|4.3|0.2
+20355|Chou rouge, cuit (aliment moyen)|32|1.3|5.1|0.1
+20310|Chou rouge, cuit \xE0 l'\xE9touff\xE9e|34|1.2|5.7|0.1
+20311|Chou vert, bouilli/cuit \xE0 l'eau|19|1.6|1.8|0.1
+20069|Chou vert, cru|24|1.4|2.7|0.1
+20015|Chou vert, cuit|24|1|3|0.5
+23456|Chou \xE0 la cr\xE8me chantilly, Saint-honor\xE9|337|4.6|22.9|25
+23457|Chou \xE0 la cr\xE8me p\xE2tissi\xE8re|225|4.3|34.9|7.3
+23455|Chou \xE0 la cr\xE8me, sans pr\xE9cision (chantilly ou p\xE2tissi\xE8re)|325|4.5|25.1|22.9
+20017|Chou-fleur, bouilli/cuit \xE0 l'eau|21|1.6|1.6|0.5
+20016|Chou-fleur, cru|25|1.8|2.1|0.7
+20312|Chou-fleur, cuit \xE0 la vapeur|30|2.6|3.4|0.3
+20082|Chou-fleur, surgel\xE9, cru|25|2|2.5|0.3
+20094|Chou-rave, bouilli/cuit \xE0 l'eau|28|1.8|4.4|0.1
+20065|Chou-rave, cru|25|1.7|2.4|0.1
+25220|Choucroute cuisin\xE9e aux lardons, sans garniture, \xE9goutt\xE9e, cuite|76|1.4|0.1|6.6
+25003|Choucroute garnie, pr\xE9emball\xE9e|109|5.1|2.8|8.1
+23467|Chouquette|408|9.1|40.6|22.9
+15039|Ch\xE2taigne ou marron, appertis\xE9|145|2.3|28.8|1.4
+15020|Ch\xE2taigne, bouillie/cuite \xE0 l'eau|123|2.4|23|1.4
+15024|Ch\xE2taigne, crue|189|2.4|36.8|1.8
+15021|Ch\xE2taigne, grill\xE9e|211|3.9|41.1|1.7
+11003|Ciboule ou ciboulette, fra\xEEche|31|2.5|2.9|0.5
+5003|Cidre (aliment moyen)|36|0.1|3.7|0.1
+5022|Cidre aromatis\xE9 aux fruits|38|0.2|7.1|0.3
+5021|Cidre bouch\xE9 demi-sec|44|0.2|4.4|0.3
+5006|Cidre brut|36|0|2.6|0
+5007|Cidre doux|39|0.2|6.4|0.3
+5020|Cidre traditionnel|32|0|1.9|0
+39530|Citron givr\xE9 ou orange givr\xE9e (sorbet)|133|0.1|29.1|1.8
+13067|Citron vert ou lime, chair sans peau, sans p\xE9pins, cru|39|1.1|3.1|0.1
+13009|Citron, chair sans peau, sans p\xE9pins, cru|24|0.2|1.6|0.2
+18299|Citronnade, boisson plate au citron (teneur en fruits >= 10% et < 50%), sucr\xE9e|23|0|5.8|0
+20166|Citrouille, chair sans peau, crue|30|1|5.8|0.1
+39216|Clafoutis aux fruits, rayon frais|198|5.1|29.4|6.4
+10027|Clam, praire ou palourde, bouilli/cuit \xE0 l'eau|99|16.2|5.3|1.5
+10017|Clam, praire ou palourde, cru|80|11.5|2.7|2.6
+11052|Clou de girofle|335|6|31.6|13
+13024|Cl\xE9mentine ou mandarine, chair sans peau, sans p\xE9pins, crue|46|0.8|9.2|0.2
+2008|Cocktail ou boisson ap\xE9ritive sans alcool \xE0 base de jus de fruits et de sirop|46|0.4|10.9|0
+18007|Cocktail ou boisson ap\xE9ritive sans alcool \xE0 base de jus de fruits sans sirop|43|0|10.7|0
+1022|Cocktail type punch, 16% alcool, pr\xE9emball\xE9|159|0.6|17.8|0.3
+1012|Cocktail \xE0 base de rhum|121|0|7.7|2.2
+1013|Cocktail \xE0 base de whisky|166|0|15.8|0
+20018|Coeur de palmier, appertis\xE9, \xE9goutt\xE9|42|2.5|5.5|0.6
+40058|Coeur, agneau, cru|118|16.5|0.2|5.7
+40059|Coeur, agneau, cuit|179|25|1.9|7.9
+40052|Coeur, boeuf, cru|103|18.5|0.6|3
+40053|Coeur, boeuf, cuit|133|23|0|4.5
+40055|Coeur, dinde, cru|135|16.7|0.4|7.4
+40057|Coeur, dinde, cuit|167|24.9|0|7.5
+40060|Coeur, porc, cru|114|17.3|1.3|4.4
+40054|Coeur, poulet, cru|149|15.6|0.7|9.3
+40056|Coeur, poulet, cuit|177|26.4|0.1|7.9
+40062|Coeur, veau, cru|105|17.2|0.1|4
+13010|Coing, cru|59|0.4|12.5|0.1
+18063|Cola, sans pr\xE9cision sur la teneur en sucres et \xE9dulcorants (aliment moyen)|28|0|6.9|0
+18060|Cola, sans sucres ajout\xE9s, avec \xE9dulcorants|1|0|0.2|0
+18068|Cola, sans sucres ajout\xE9s, avec \xE9dulcorants, sans caf\xE9ine|0|0.1|0.1|0.1
+18018|Cola, sucr\xE9|40|0|10|0
+18037|Cola, sucr\xE9, avec \xE9dulcorants|24|0|6.1|0
+18067|Cola, sucr\xE9, sans caf\xE9ine|41|0.1|10.2|0.1
+13205|Compote d'abricot, pr\xE9emball\xE9e|103|0.7|24.1|0.1
+13151|Compote de pomme, all\xE9g\xE9e en sucres, rayon ambiant|64|0.2|15.1|0.1
+13038|Compote de pomme, pr\xE9emball\xE9e|107|0.2|25.8|0.2
+13212|Compote de pomme, sans pr\xE9cision sur la teneur en sucres ni sur le rayon (aliment moyen)|94|0.2|22.4|0.2
+13204|Compote de p\xEAche, pr\xE9emball\xE9e|106|0.6|24.9|0.1
+13206|Compote de rhubarbe, pr\xE9emball\xE9e|111|0.6|25.8|0.1
+13185|Compote ou assimil\xE9, tout type de fruits, sans pr\xE9cision sur la teneur en sucres (all\xE9g\xE9e en sucres ou non, sans sucres ajout\xE9s\u2026) ni sur le rayon (aliment moyen)|80|0.3|19.1|0.2
+13211|Compote, autres fruits, pr\xE9emball\xE9e|101|0.2|23.9|0.1
+13199|Compote, tout type de fruits autres que pomme seule, all\xE9g\xE9e en sucres, pr\xE9emball\xE9e, rayon ambiant|66|0.2|15.4|0.2
+13129|Compote, tout type de fruits, all\xE9g\xE9e en sucres, pr\xE9emball\xE9e, rayon frais|64|0.2|14.7|0.1
+12110|Comt\xE9|413|27.2|0|33.8
+20019|Concombre, chair et peau, cru|17|0.7|2.9|0.1
+20210|Concombre, chair sans peau, cru|11|0.6|2.2|0.2
+31041|Confiserie au chocolat drag\xE9ifi\xE9e|505|5.5|64.9|24.3
+8110|Confit de canard, appertis\xE9|273|25.7|0.1|18.8
+8109|Confit de canard, viande (cuisse), sans peau, appertis\xE9, r\xE9chauff\xE9|195|32|0|7.4
+8120|Confit de foie de porc|320|15.4|1.3|28.1
+8125|Confit de foie de volaille|361|13.7|6.2|31
+31037|Confiture d'abricot (extra ou classique)|246|0.2|59.7|0.3
+30996|Confiture d'abricot, all\xE9g\xE9e en sucres|167|0.4|40.5|0.1
+31038|Confiture de cerise (extra ou classique)|238|0.5|58.1|0.2
+30994|Confiture de figue (extra ou classique)|243|0.6|59.1|0.2
+31024|Confiture de fraise (extra ou classique)|248|0.2|60.5|0.5
+30995|Confiture de fraise, all\xE9g\xE9e en sucres|166|0.3|40.3|0.1
+31062|Confiture de framboise (extra ou classique)|232|0.6|55.2|0.2
+30997|Confiture de framboise, all\xE9g\xE9e en sucres|167|0.7|39.2|0.1
+31040|Confiture de lait|340|6.7|61.7|7.3
+31068|Confiture de myrtille (extra ou classique)|245|0.2|58.9|0.4
+30990|Confiture de m\xFBre (extra ou classique)|245|0.4|58.3|0.6
+31053|Confiture de prune, par ex. mirabelle, quetsche, reine-claude (extra ou classique)|240|0.3|58.9|0.1
+30993|Confiture de p\xEAche (extra ou classique)|242|0.3|59.5|0.1
+30992|Confiture de rhubarbe (extra ou classique)|239|0.3|58.6|0.1
+31006|Confiture ou marmelade ou gel\xE9e, tout type de fruits, non all\xE9g\xE9e en sucres (aliment moyen)|244|0.3|59.3|0.3
+30999|Confiture ou marmelade, tout type de fruits, sans pr\xE9cision sur la teneur en sucres (aliment moyen)|235|0.4|57.1|0.3
+31083|Confiture, autres fruits ou m\xE9lange de fruits (extra ou classique)|244|0.4|59.8|0.1
+30887|Confiture, autres fruits ou m\xE9lange de fruits, all\xE9g\xE9e en sucres (extra ou classique)|162|0.8|38|0.2
+26127|Congre ou congre commun, cru|127|18.3|3.1|4.6
+24676|Cookie au chocolat et aux fruits \xE0 coque (noisettes, amandes, noix de p\xE9can\u2026), pr\xE9emball\xE9|507|6.8|57|27.1
+24684|Cookie au chocolat, pr\xE9emball\xE9|493|6.4|61|23.8
+24656|Cookie aux cranberries et au chocolat blanc, pr\xE9emball\xE9|488|4.8|65.9|22.4
+24687|Cookie aux p\xE9pites de chocolat et \xE0 la noix de coco, pr\xE9emball\xE9|519|5.9|54.5|29.8
+28850|Coppa|284|25|1|20
+25121|Coq au vin|133|13|4|7
+10034|Coque, cuite|87|13.6|5.6|1.1
+10003|Coquille Saint-Jacques, noix et corail, crue|83|17|0.8|1.3
+10004|Coquille Saint-Jacques, noix et corail, cuite|110|20.2|3.2|1.8
+10045|Coquille Saint-Jacques, noix, crue|84|17.9|1.1|0.8
+26107|Corb, cru|87|20|0|0.8
+25089|Cordon bleu de volaille, pr\xE9emball\xE9|226|14|14.6|12.2
+11094|Coriandre, fraiche|22|2.1|0.9|0.5
+11026|Coriandre, graine|345|12.4|13|17.8
+23301|Corne de gazelle (p\xE2tisserie orientale aux amandes en forme de croissant recouverte de sucre glace)|474|8.6|60.2|22.1
+28505|Corned-beef, appertis\xE9|191|23.2|0.1|10.9
+11097|Cornichon, aigre-doux|36|1.2|5|0.3
+11004|Cornichon, au vinaigre|16|1.1|0.8|0.3
+26175|Cor\xE9gone lavaret ou lavaret, cru|115|20.5|0|3.7
+26159|Coulirou, cru|71|17.5|0|0.1
+13998|Coulis de fruits rouges (framboises, fraises, groseilles, cassis)|124|0.6|27.7|0.5
+12010|Coulommiers|280|18.4|0|23
+39534|Coupe glac\xE9e parfum p\xEAche Melba ou poire Belle-H\xE9l\xE8ne|160|1.4|28.9|4.1
+39532|Coupe glac\xE9e type caf\xE9 ou chocolat li\xE9geois|210|2.7|28.7|9.2
+20141|Courge butternut (doubeurre), chair sans peau, bouillie/cuite \xE0 l'eau|28|0.7|4.6|0.2
+20138|Courge butternut (doubeurre), chair sans peau, crue|30|1|5.4|0.1
+20292|Courge butternut (doubeurre), chair sans peau, cuite|29|1.1|5.2|0.2
+20134|Courge hokka\xEFdo, chair sans peau, crue|56|1.4|10|0.6
+20136|Courge melonnette, chair sans peau, crue|31|0.8|6|0.1
+20128|Courge musqu\xE9e, chair sans peau, crue|24|0.6|4.6|0.1
+20145|Courge spaghetti, chair sans peau, crue|32|0.6|5.4|0.6
+20143|Courge spaghetti, chair sans peau, cuite|28|0.7|5.1|0.3
+20139|Courge, crue|14|0.9|1.6|0.1
+15064|Courge, graine, s\xE9ch\xE9e|618|35.6|5.4|49.1
+20020|Courgette, chair et peau, crue|17|1.2|1.8|0.3
+20021|Courgette, chair et peau, cuite|16|0.9|1.4|0.4
+20313|Courgette, chair et peau, r\xF4tie/cuite au four|20|1.5|3.1|0.1
+20230|Courgette, chair et peau, surgel\xE9e, crue|16|1.1|2|0.1
+20264|Courgette, pur\xE9e|57|2.8|6.5|1.9
+7744|Couronne des rois (brioche) aux fruits confits, pr\xE9emball\xE9e|353|7.2|52.8|12.3
+11172|Court-bouillon pour poissons, d\xE9shydrat\xE9|260|5|7|23
+25029|Couscous au mouton|149|8.3|12.2|7.2
+25107|Couscous au poisson|105|7.5|14.2|1.6
+25138|Couscous au poulet|130|7.5|15.6|3.9
+25150|Couscous de l\xE9gumes, pr\xE9emball\xE9|108|4.3|16.4|2.2
+25127|Couscous royal (avec plusieurs viandes), pr\xE9emball\xE9|132|7.7|14|4.5
+25043|Couscous \xE0 la viande ou au poulet, all\xE9g\xE9 en mati\xE8re grasse, pr\xE9emball\xE9|91|5.9|11.5|1.9
+25152|Couscous \xE0 la viande, pr\xE9emball\xE9|128|7.6|12.5|4.7
+10025|Crabe ou tourteau, bouilli/cuit \xE0 l'eau|124|19.5|1.8|4.3
+10039|Crabe, cru|104|19.5|0|2.9
+10005|Crabe, miettes et ou pattes d\xE9cortiqu\xE9es, appertis\xE9, \xE9goutt\xE9|98|18.1|4.2|1
+7349|Cracker de table au bl\xE9 complet|436|13.8|55.6|15.4
+7348|Cracker de table au fromage et aux graines|455|19.6|47.3|18.5
+7351|Cracker de table au froment|442|11.4|68.6|12.3
+7347|Cracker de table aux graines|445|15.6|49.9|17.7
+20199|Cresson al\xE9nois, cru|24|2.6|1.2|0.7
+20022|Cresson de fontaine, cru|16|2.3|1.1|0.1
+10061|Crevette blanche ou crevette tropicale (rose), \xE9levage, cuite|98|22.1|0.1|0.9
+10033|Crevette bouquet, sauvage, cuite|103|22.8|0|1.3
+10006|Crevette grise, cuite|89|19.4|0.5|1.1
+10100|Crevette sauvage, cuite|97|22|0|1
+10064|Crevette tropicale (rose), cuite (Penaeus brasiliensis)|117|26.6|0|1.2
+10062|Crevette tropicale (tigr\xE9e), \xE9levage, cuite|101|22.6|0.8|0.8
+10021|Crevette, crue|99|19.7|3.2|0.8
+10007|Crevette, cuite|91|20.5|0.2|0.8
+10038|Crevette, surgel\xE9e, crue|105|23.4|0.7|0.9
+10101|Crevette, \xE9levage, cuite (aliment moyen)|100|22.5|0.6|0.8
+10089|Crevettes grises, d\xE9cortiqu\xE9es, cuites, r\xE9frig\xE9r\xE9es, pr\xE9emball\xE9es|92|20.7|0.1|1
+10086|Crevettes, d\xE9cortiqu\xE9es, cuites, r\xE9frig\xE9r\xE9es, pr\xE9emball\xE9es|92|18.3|2.6|1
+20983|Criste marine, fra\xEEche, crue|39|2.6|3.4|0.7
+25418|Croissant au jambon fromage, fait maison|264|7.9|24.8|14.6
+26266|Croissant au jambon fromage, pr\xE9emball\xE9|258|8.9|22|14.5
+7650|Croissant aux amandes, artisanal|449|8.4|36.5|29.1
+7615|Croissant ordinaire, artisanal|412|6.9|47.6|21.1
+7616|Croissant ordinaire, pr\xE9emball\xE9|398|7.6|46.7|19.1
+7620|Croissant pur beurre, artisanal|420|7.2|45.7|22.6
+7621|Croissant pur beurre, pr\xE9emball\xE9|388|6.9|45.7|18.9
+7619|Croissant pur beurre, sans pr\xE9cision (aliment moyen)|420|7.2|45.7|22.6
+7603|Croissant, sans pr\xE9cision (aliment moyen)|417|7.2|46.2|22.1
+25542|Croque-madame, fait maison|261|13.7|16.1|15.5
+25547|Croque-monsieur, pr\xE9emball\xE9|253|10.6|26.1|11.4
+4049|Croquette de pomme de terre, surgel\xE9e, \xE0 cuire|164|2.5|22.4|6.6
+20590|Crosne, cuit|49|2.1|9.1|0.2
+20231|Crosne, surgel\xE9, cru|52|7.4|5.5|0
+12834|Crottin de Chavignol (fromage de ch\xE8vre)|318|20.3|1.3|25.8
+12832|Crottin de ch\xE8vre, au lait cru|384|22.7|0|32.6
+12833|Crottin de ch\xE8vre, sans pr\xE9cision sur le type de lait - pasteuris\xE9 ou cru -|344|21.9|1|28
+7432|Cro\xFBton nature, pr\xE9emball\xE9|459|10.1|62.4|17.9
+38501|Cro\xFBton, au fromage, pr\xE9emball\xE9|535|8.2|52.3|32
+38500|Cro\xFBton, \xE0 l'ail, aux fines herbes ou aux oignons, pr\xE9emball\xE9|484|8.9|59|22.9
+7431|Cro\xFBton, \xE0 tartiner, pr\xE9emball\xE9|374|13.5|70|2.9
+25616|Crudit\xE9, sans assaisonnement (aliment moyen)|28|0.9|3.1|1.1
+23493|Crumble aux pommes, pr\xE9emball\xE9|226|1.7|35.4|8.2
+19436|Cr\xE8me 12 \xE0 20% MG, l\xE9g\xE8re, fluide, rayon frais|173|2.9|4.3|16
+19430|Cr\xE8me 12 \xE0 25% MG, l\xE9g\xE8re, semi-\xE9paisse, UHT|189|2.7|4.3|17.6
+19431|Cr\xE8me 12 \xE0 25% MG, l\xE9g\xE8re, \xE9paisse, rayon frais|162|2.6|4.5|14.4
+19417|Cr\xE8me 30% MG, fluide, UHT|293|2.2|3.7|30
+19415|Cr\xE8me 30% MG, semi-\xE9paisse, UHT|294|2.4|1.9|30.7
+19410|Cr\xE8me 30% MG, \xE9paisse, rayon frais|285|2.3|1.4|29.9
+39700|Cr\xE8me anglaise, pr\xE9emball\xE9e|97|3.4|14.8|2.5
+39211|Cr\xE8me aux oeufs (petit pot de cr\xE8me chocolat, vanille, etc.), rayon frais|162|4.2|17.5|8.1
+39213|Cr\xE8me br\xFBl\xE9e, rayon frais|269|4.3|17.5|20.1
+39209|Cr\xE8me caramel, rayon frais|155|4.7|21|5.7
+19420|Cr\xE8me chantilly, sous pression, UHT|305|2.1|10.6|28.2
+19411|Cr\xE8me d'Isigny, >= 35% MG|382|2.5|3|40
+1021|Cr\xE8me de cassis|245|0|41|0
+15013|Cr\xE8me de marron ou confiture de ch\xE2taigne, pr\xE9emball\xE9e|278|1.1|65.9|0.7
+11299|Cr\xE8me de pruneaux, pr\xE9emball\xE9e|240|1.4|55|0.5
+39246|Cr\xE8me dessert au caf\xE9, rayon frais|118|2.8|17.3|4.1
+39247|Cr\xE8me dessert au caramel, rayon frais|108|2.8|18.1|2.7
+39254|Cr\xE8me dessert au chocolat et billes de c\xE9r\xE9ales chocolat\xE9es, rayon frais|140|3.8|22.5|3.8
+39506|Cr\xE8me dessert au chocolat, appertis\xE9e|138|3.2|21.8|3.4
+39200|Cr\xE8me dessert au chocolat, rayon frais|121|3.4|17.9|3.5
+39214|Cr\xE8me dessert \xE0 la vanille, appertis\xE9e|133|3.8|21.1|3.6
+39229|Cr\xE8me dessert \xE0 la vanille, rayon frais|103|2.9|16.2|2.9
+19673|Cr\xE8me dessert, all\xE9g\xE9e en mati\xE8re grasse, rayon frais|78|3.6|12.6|1.1
+39505|Cr\xE8me dessert, appertis\xE9e (aliment moyen)|136|3.5|21.5|3.5
+39230|Cr\xE8me dessert, rayon frais (aliment moyen)|138|3.4|17.4|5.8
+39511|Cr\xE8me dessert, rayon frais ou appertis\xE9e (aliment moyen)|138|3.4|17.6|5.8
+19402|Cr\xE8me ou sp\xE9cialit\xE9 \xE0 base de cr\xE8me l\xE9g\xE8re, sans pr\xE9cision sur la teneur en mati\xE8re grasse (aliment moyen)|248|2.4|2.9|25
+19403|Cr\xE8me ou sp\xE9cialit\xE9 \xE0 base de cr\xE8me l\xE9g\xE8re, sans pr\xE9cision sur la teneur en mati\xE8re grasse, fluide (aliment moyen)|244|2.4|4|24.2
+19404|Cr\xE8me ou sp\xE9cialit\xE9 \xE0 base de cr\xE8me l\xE9g\xE8re, sans pr\xE9cision sur la teneur en mati\xE8re grasse, \xE9paisse ou semi-\xE9paisse (aliment moyen)|165|2.6|4.5|14.7
+39710|Cr\xE8me p\xE2tissi\xE8re instantan\xE9e, reconstitu\xE9e|120|3.8|18|3.6
+24370|Cr\xEApe dentelle nature|467|6.4|73.1|16.2
+24371|Cr\xEApe dentelle, napp\xE9e de chocolat|498|5.8|67.4|22.1
+23804|Cr\xEApe fourr\xE9e au chocolat et aux billes de c\xE9r\xE9ales croustillantes, pr\xE9emball\xE9e|448|6.8|58.3|20.3
+23821|Cr\xEApe fourr\xE9e au chocolat ou \xE0 la p\xE2te \xE0 tartiner chocolat et noisettes, faite maison|388|7.8|54.3|15.1
+23829|Cr\xEApe fourr\xE9e au chocolat, pr\xE9emball\xE9e|439|6.8|58.6|19.1
+23815|Cr\xEApe fourr\xE9e au sucre, pr\xE9emball\xE9e|406|6.6|58.7|15.8
+23830|Cr\xEApe fourr\xE9e fraise, pr\xE9emball\xE9e|351|5|64.3|7.9
+23820|Cr\xEApe fourr\xE9e \xE0 la confiture, faite maison|296|6.5|54|5.7
+25625|Cr\xEApe ou galette au poisson et / ou fruits de mer, pr\xE9emball\xE9e|190|7|15|11
+25572|Cr\xEApe ou galette aux noix de Saint-Jacques, pr\xE9emball\xE9e|144|6.1|15.5|6.2
+25581|Cr\xEApe ou galette b\xE9chamel et champignon, pr\xE9emball\xE9e, cuite|172|5.5|18.5|7.7
+25411|Cr\xEApe ou galette b\xE9chamel et champignon, pr\xE9emball\xE9e, surgel\xE9e|144|4.5|20|5
+25549|Cr\xEApe ou galette b\xE9chamel et fromage, pr\xE9emball\xE9e|150|6.5|17|6
+25409|Cr\xEApe ou galette b\xE9chamel et jambon, pr\xE9emball\xE9e|199|7.5|24.3|8
+25552|Cr\xEApe ou galette b\xE9chamel, jambon et fromage et champignon, pr\xE9emball\xE9e|144|6.6|14.7|6.3
+25410|Cr\xEApe ou galette b\xE9chamel, jambon et fromage, pr\xE9emball\xE9e|179|9.8|16.3|7.9
+25649|Cr\xEApe ou galette ch\xE8vre, lardon, pr\xE9emball\xE9e|196|8.1|16.3|10.6
+25562|Cr\xEApe ou galette compl\xE8te (oeuf, jambon, fromage), pr\xE9emball\xE9e|219|15.3|15.2|9.8
+23799|Cr\xEApe, nature, pr\xE9emball\xE9e, rayon frais|257|6.3|41.6|6.8
+23800|Cr\xEApe, nature, pr\xE9emball\xE9e, rayon temp\xE9rature ambiante|389|7.7|59.9|12.8
+11042|Cumin, graine|427|17.8|33.7|22.3
+11089|Curcuma, poudre|291|9.7|44.4|3.2
+11005|Curry, poudre|301|14.5|2.6|14
+20078|C\xE9leri branche, appertis\xE9, \xE9goutt\xE9|13|0.6|1.4|0.1
+20023|C\xE9leri branche, cru|15|0.6|2.4|0.2
+20354|C\xE9leri branche, cuit (aliment moyen)|13|0.6|1.4|0.1
+20314|C\xE9leri branche, cuit \xE0 l'\xE9touff\xE9e|15|0.8|2.5|0.1
+20315|C\xE9leri rave, bouilli/cuit \xE0 l'eau|26|0.9|4.3|0.3
+20055|C\xE9leri-rave, cru|26|1.4|4|0.2
+20025|C\xE9leri-rave, cuit|36|1.3|4.6|0.9
+20278|C\xE9leri-rave, pur\xE9e|26|1.4|2.8|0.2
+13167|C\xE9r\xE9ales instantan\xE9es, poudre \xE0 reconstituer, d\xE8s 4/6 mois|393|5.1|88.3|1.7
+13168|C\xE9r\xE9ales instantan\xE9es, poudre \xE0 reconstituer, d\xE8s 6 mois|391|10|81.1|2
+32003|C\xE9r\xE9ales pour petit d\xE9jeuner (aliment moyen)|402|8|73.2|7.2
+32037|C\xE9r\xE9ales pour petit d\xE9jeuner au chocolat et caramel, extrud\xE9es, enrichies en vitamines et min\xE9raux|410|8.1|74.7|7.2
+32038|C\xE9r\xE9ales pour petit d\xE9jeuner au chocolat et caramel, extrud\xE9es, non enrichies en vitamines et min\xE9raux|394|9.1|76.2|4.4
+32142|C\xE9r\xE9ales pour petit d\xE9jeuner au miel ou caramel, souffl\xE9es ou extrud\xE9es, enrichies en vitamines et min\xE9raux|388|7.4|75.4|4.6
+32143|C\xE9r\xE9ales pour petit d\xE9jeuner au miel ou caramel, souffl\xE9es ou extrud\xE9es, non enrichies en vitamines et min\xE9raux|382|6.7|80.1|2.8
+32001|C\xE9r\xE9ales pour petit d\xE9jeuner chocolat\xE9es, non fourr\xE9es, enrichies en vitamines et min\xE9raux|393|8.2|74.7|5.1
+32013|C\xE9r\xE9ales pour petit d\xE9jeuner chocolat\xE9es, non fourr\xE9es, non enrichies en vitamines et min\xE9raux|387|8.6|77.7|3.2
+32016|C\xE9r\xE9ales pour petit d\xE9jeuner fourr\xE9es au chocolat ou chocolat-noisettes, enrichies en vitamines et min\xE9raux|440|7.1|67|15
+32017|C\xE9r\xE9ales pour petit d\xE9jeuner fourr\xE9es au chocolat ou chocolat-noisettes, non enrichies en vitamines et min\xE9raux|457|7|67.2|17.2
+32018|C\xE9r\xE9ales pour petit d\xE9jeuner fourr\xE9es au lait ou \xE0 la vanille, enrichies en vitamines et min\xE9raux|429|10.4|63.9|13.4
+32039|C\xE9r\xE9ales pour petit d\xE9jeuner fourr\xE9es au lait ou \xE0 la vanille, non enrichies en vitamines et min\xE9raux|440|7.9|67.5|14.5
+32008|C\xE9r\xE9ales pour petit d\xE9jeuner riches en fibres, au chocolat, enrichies en vitamines et min\xE9raux|389|9.9|71.9|4.7
+32033|C\xE9r\xE9ales pour petit d\xE9jeuner riches en fibres, aux fruits ou fruits \xE0 coque, enrichies en vitamines et min\xE9raux|395|8.6|64.5|9
+32034|C\xE9r\xE9ales pour petit d\xE9jeuner riches en fibres, aux fruits ou fruits \xE0 coque, non enrichies en vitamines et min\xE9raux|374|8.5|71.1|3.9
+32035|C\xE9r\xE9ales pour petit d\xE9jeuner riches en fibres, nature, enrichies en vitamines et min\xE9raux|361|11.9|67.7|2.1
+32036|C\xE9r\xE9ales pour petit d\xE9jeuner riches en fibres, nature, non enrichies en vitamines et min\xE9raux|368|8.5|74.8|1.9
+32116|C\xE9r\xE9ales pour petit d\xE9jeuner tr\xE8s riches en fibres, nature, enrichies en vitamines et min\xE9raux|327|13.4|43.3|3.8
+32031|C\xE9r\xE9ales pour petit d\xE9jeuner, enrichies en vitamines et min\xE9raux (aliment moyen)|408|7.8|72.8|8.2
+32032|C\xE9r\xE9ales pour petit d\xE9jeuner, non enrichies en vitamines et min\xE9raux (aliment moyen)|386|8.4|77.1|3.4
+24685|C\xF4ne ou cornet classique, pour glace|401|7.5|80.4|5
+13011|Datte, chair et peau, sans noyau, s\xE8che|287|1.8|64.7|0.2
+26103|Dent\xE9 ou dent\xE9 commun, cru|102|17|0.7|3.5
+24999|Dessert (aliment moyen)|255|4.4|32.9|11.3
+20925|Dessert au soja, aromatis\xE9, sucr\xE9, enrichi en calcium et vitamine D, rayon frais|96|3.2|15.3|2
+20911|Dessert au soja, aromatis\xE9, sucr\xE9, enrichi en calcium, rayon frais|95|3.6|15.3|1.9
+20921|Dessert au soja, aromatis\xE9, sucr\xE9, non enrichi, rayon frais|93|3|16|1.7
+19696|Dessert au soja, aux amandes, sucr\xE9, enrichi en vitamines et min\xE9raux, ferment\xE9, rayon frais|56|4|2.9|2.8
+20926|Dessert au soja, aux fruits, sucr\xE9, enrichi en calcium et vitamine D, ferment\xE9, rayon frais|85|3|13.8|1.7
+19692|Dessert au soja, aux fruits, sucr\xE9, enrichi en calcium, ferment\xE9, rayon frais|86|3|12.9|2.3
+19695|Dessert au soja, aux fruits, sucr\xE9, non enrichi, ferment\xE9, rayon frais|78|3.6|11|1.7
+19694|Dessert au soja, nature, sans sucres ajout\xE9s, enrichi en calcium, ferment\xE9, rayon frais|42|3.9|1.1|2.1
+19693|Dessert au soja, nature, sans sucres ajout\xE9s, non enrichi, ferment\xE9, rayon frais|45|4.1|2|1.9
+20929|Dessert au soja, rayon frais (aliment moyen)|67|3.7|8.2|1.8
+13152|Dessert de fruits, tout type de fruits (en taux de sucres : compotes all\xE9g\xE9es en sucres < desserts de fruits < compotes), pr\xE9emball\xE9, rayon ambiant|89|0.3|20.6|0.2
+13207|Dessert de fruits, tout type de fruits (en taux de sucres : compotes all\xE9g\xE9es en sucres < desserts de fruits < compotes), pr\xE9emball\xE9, rayon frais|77|0.3|17.7|0.2
+13213|Dessert de fruits, tout type de fruits (en taux de sucres : compotes all\xE9g\xE9es en sucres < desserts de fruits < compotes), pr\xE9emball\xE9, sans pr\xE9cision sur le rayon (aliment moyen)|84|0.3|19.4|0.2
+39516|Dessert glac\xE9 feuillet\xE9, \xE0 partager|242|2.3|27.3|13.6
+39502|Dessert glac\xE9 type myst\xE8re ou vacherin|226|2.8|32.9|9
+39512|Dessert glac\xE9 type sundae|211|2.4|30.8|8.7
+13165|Dessert infantile lact\xE9 au riz ou \xE0 la semoule|91|3.4|11.7|3.3
+13164|Dessert infantile lact\xE9 type cr\xE8me dessert|87|3.2|11.3|3.1
+13166|Dessert infantile lact\xE9, sucr\xE9, nature ou aux fruits|97|3.1|12.5|3.5
+20922|Dessert v\xE9g\xE9tal sans soja (amande, avoine, chanvre, coco, riz), aromatis\xE9, sucr\xE9, non enrichi, rayon frais|148|2|15.8|8
+20927|Dessert v\xE9g\xE9tal sans soja (amande, avoine, chanvre, coco, riz), nature, sans sucres ajout\xE9s, non enrichi, rayon frais|150|1.4|6.7|13
+20923|Dessert v\xE9g\xE9tal sans soja (coco, riz), aux fruits, sucr\xE9, enrichi en calcium, ferment\xE9, rayon frais|75|0.2|16|1
+20928|Dessert v\xE9g\xE9tal sans soja, rayon frais (aliment moyen)|148|2|15.8|8
+18039|Diabolo (limonade et sirop), sucr\xE9|34|0.1|8.4|0
+36310|Dinde, aile crue|192|20.2|0|12.3
+36307|Dinde, cuisse, viande crue|108|21.3|0|2.5
+36305|Dinde, cuisse, viande et peau crues|149|19.7|0|7.8
+36304|Dinde, escalope crue|108|23.7|0|1.5
+36306|Dinde, escalope grill\xE9e/po\xEAl\xE9e|124|28.5|0|1.1
+36308|Dinde, escalope r\xF4tie/cuite au four|139|30.1|0|2.1
+36301|Dinde, viande crue|108|22.6|0|1.9
+36300|Dinde, viande et peau crues|137|21.6|0|5.6
+36302|Dinde, viande r\xF4tie/cuite au four|151|29.1|0|3.8
+26222|Dorade grise ou daurade grise ou griset, r\xF4tie/cuite au four|127|22.9|1.4|3.3
+26099|Dorade grise ou daurade grise, ou griset, crue|129|20.5|0|5.3
+26109|Dorade rose ou daurade rose ou pageot rose, crue|102|21|0|2
+27031|Dorade royale ou daurade ou vraie daurade, r\xF4tie/cuite au four|148|23.6|0|5.9
+26080|Dorade royale ou daurade ou vraie daurade, sauvage, crue|96|18.1|0.6|2.3
+26088|Dorade royale ou daurade ou vraie daurade, \xE9levage, crue|129|20.9|0|5.1
+25415|Double cheeseburger, de restauration rapide|290|15.5|19.4|16.7
+31036|Drag\xE9e amande|465|5.2|75.7|14.7
+20988|Dulse (Palmaria palmata), s\xE9ch\xE9e ou d\xE9shydrat\xE9e|221|16.9|20.8|1.4
+28922|D\xE9s, allumettes, r\xE2p\xE9 ou hach\xE9 de jambon|120|17.9|2.1|4.5
+28929|D\xE9s, allumettes, r\xE2p\xE9 ou hach\xE9 de jambon de volaille|132|18|1.6|5.9
+18011|Eau de coco|12|0.2|3.3|0.1
+18430|Eau de source gazeuse ou plate|0|0|0|0
+1001|Eau de vie de fruits|233|0|0.6|0
+1023|Eau de vie de vin type armagnac ou cognac|222|0|0.8|0
+18066|Eau du robinet|0|0|0|0
+18044|Eau min\xE9rale (aliment moyen)|0|0|0|0
+76000|Eau min\xE9rale Abatilles, embouteill\xE9e, plate, faiblement min\xE9ralis\xE9e (Arcachon, 33)|0|0|0|0
+76001|Eau min\xE9rale Aix-les-Bains, embouteill\xE9e, plate, faiblement min\xE9ralis\xE9e (Aix-les-Bains, 73)|0|0|0|0
+76002|Eau min\xE9rale Aizac, embouteill\xE9e, gazeuse, faiblement min\xE9ralis\xE9e (Aizac, 07)|0|0|0|0
+76004|Eau min\xE9rale Amanda, embouteill\xE9e, plate, riche en sels min\xE9raux (St-Amand, 59)|0|0|0|0
+76079|Eau min\xE9rale Appollinaris, embouteill\xE9e, plate, riche en sels min\xE9raux (Allemagne)|0|0|0|0
+76006|Eau min\xE9rale Arcens, embouteill\xE9e, gazeuse, moyennement min\xE9ralis\xE9e (Arcens, 07)|0|0|0|0
+76007|Eau min\xE9rale Ardesy, embouteill\xE9e, gazeuse, riche en sels min\xE9raux (Ardes, 63)|0|0|0|0
+76062|Eau min\xE9rale Avra, embouteill\xE9e, plate, faiblement min\xE9ralis\xE9e (Gr\xE8ce)|0|0|0|0
+76061|Eau min\xE9rale Badoit, embouteill\xE9e, gazeuse, moyennement min\xE9ralis\xE9e (St-Galmier, 42)|0|0|0|0
+76063|Eau min\xE9rale Beckerich, embouteill\xE9e, plate, faiblement min\xE9ralis\xE9e (Luxembourg)|0|0|0|0
+76081|Eau min\xE9rale Biovive, embouteill\xE9e, plate, faiblement min\xE9ralis\xE9e (Dax, 40)|0|0|0|0
+76010|Eau min\xE9rale Celtic, embouteill\xE9e, gazeuse ou plate, tr\xE8s faiblement min\xE9ralis\xE9e (Niederbronn, 67)|0|0|0|0
+76011|Eau min\xE9rale Chambon, embouteill\xE9e, plate, faiblement min\xE9ralis\xE9e (Chambon, 45)|0|0|0|0
+76012|Eau min\xE9rale Chantemerle, embouteill\xE9e, plate, faiblement min\xE9ralis\xE9e (Le Pestrin, 07)|0|0|0|0
+76013|Eau min\xE9rale Chateauneuf, embouteill\xE9e, gazeuse, riche en sels min\xE9raux (Chateauneuf, 63)|0|0|0|0
+76014|Eau min\xE9rale Chateldon, embouteill\xE9e, gazeuse, riche en sels min\xE9raux (Chateldon, 63)|0|0|0|0
+76065|Eau min\xE9rale Chaudfontaine, embouteill\xE9e, plate, faiblement min\xE9ralis\xE9e (Belgique)|0|0|0|0
+76066|Eau min\xE9rale Christinen Brunnen, embouteill\xE9e, plate, moyennement min\xE9ralis\xE9e (Allemagne)|0|0|0|0
+76083|Eau min\xE9rale Cilaos, embouteill\xE9e, gazeuse, riche en sels min\xE9raux (Cilaos, 974)|0|0|0|0
+76015|Eau min\xE9rale Clos de l'Abbaye, embouteill\xE9e, plate, moyennement min\xE9ralis\xE9e (St-Amand, 59)|0|0|0|0
+76016|Eau min\xE9rale Contrex, embouteill\xE9e, plate, riche en sels min\xE9raux (Contrex\xE9ville, 88)|0|0|0|0
+76067|Eau min\xE9rale Courmayeur, embouteill\xE9e, plate, riche en sels min\xE9raux (Italie)|0|0|0|0
+76017|Eau min\xE9rale Dax, embouteill\xE9e, plate, moyennement min\xE9ralis\xE9e (Dax, 40)|0|0|0.1|0
+76018|Eau min\xE9rale Didier, embouteill\xE9e, gazeuse, riche en sels min\xE9raux (Martinique)|0|0|0|0
+76019|Eau min\xE9rale Didier, embouteill\xE9e, plate, riche en sels min\xE9raux (Martinique)|0|0|0|0
+76102|Eau min\xE9rale Eden (La Goa), embouteill\xE9e, plate, faiblement min\xE9ralis\xE9e (Suisse)|0|0|0|0
+76020|Eau min\xE9rale Evian, embouteill\xE9e, plate, faiblement min\xE9ralis\xE9e (Evian, 74)|0|0|0|0
+76023|Eau min\xE9rale Hydroxydase, embouteill\xE9e, gazeuse, riche en sels min\xE9raux (Le Breuil sur Couze, 63)|1|0|0|0
+76022|Eau min\xE9rale H\xE9par, embouteill\xE9e, plate, riche en sels min\xE9raux (Vittel, 88)|0|0|0|0
+76082|Eau min\xE9rale La Cairolle, embouteill\xE9e, plate, riche en sels min\xE9raux (Les Aires, 34)|0|0|0.1|0
+76085|Eau min\xE9rale La Fran\xE7aise, embouteill\xE9e, plate, riche en sels min\xE9raux (Propiac, 26)|0|0|0|0
+76069|Eau min\xE9rale Levissima, embouteill\xE9e, plate, faiblement min\xE9ralis\xE9e (Italie)|0|0|0|0
+76025|Eau min\xE9rale Luchon, embouteill\xE9e, plate, faiblement min\xE9ralis\xE9e (Luchon, 31)|0|0|0|0
+76070|Eau min\xE9rale Luso, embouteill\xE9e, plate, tr\xE8s faiblement min\xE9ralis\xE9e (Portugal)|0|0|0|0
+76101|Eau min\xE9rale Mont-Blanc, embouteill\xE9e, plate, faiblement min\xE9ralis\xE9e (Italie)|0|0|0|0
+76027|Eau min\xE9rale Mont-Roucous, embouteill\xE9e, plate, tr\xE8s faiblement min\xE9ralis\xE9e (Lacaune, 81)|0|0|0|0
+76086|Eau min\xE9rale Montcalm, embouteill\xE9e, plate, tr\xE8s faiblement min\xE9ralis\xE9e (Auzat, 09)|0|0|0|0
+76087|Eau min\xE9rale Montclar, embouteill\xE9e, plate, faiblement min\xE9ralis\xE9e (Montclar, 04)|0|0|0|0
+76088|Eau min\xE9rale Nessel, embouteill\xE9e, gazeuse, moyennement min\xE9ralis\xE9e (Soultzmatt, 68)|0|0|0.1|0
+76071|Eau min\xE9rale N\xE9ro, embouteill\xE9e, plate, faiblement min\xE9ralis\xE9e (Gr\xE8ce)|0|0|0|0
+76089|Eau min\xE9rale Ogeu, embouteill\xE9e, gazeuse, faiblement min\xE9ralis\xE9e (Ogeu-les-Bains, 64)|0|0|0|0
+76090|Eau min\xE9rale Ogeu, embouteill\xE9e, plate, faiblement min\xE9ralis\xE9e (Ogeu-les-Bains, 64)|0|0|0|0
+76030|Eau min\xE9rale Orezza, embouteill\xE9e, gazeuse, moyennement min\xE9ralis\xE9e (Rapaggio, 20B)|0|0|0|0
+76029|Eau min\xE9rale Or\xE9e du bois, embouteill\xE9e, plate, moyennement min\xE9ralis\xE9e (St-Amand, 59)|0|0|0|0
+76031|Eau min\xE9rale Parot, embouteill\xE9e, gazeuse, moyennement min\xE9ralis\xE9e (St-Romain-le-Puy, 42)|0|0|0|0
+76072|Eau min\xE9rale Penacova, embouteill\xE9e, plate, tr\xE8s faiblement min\xE9ralis\xE9e (Portugal)|0|0|0|0
+76060|Eau min\xE9rale Perrier, embouteill\xE9e, gazeuse, faiblement min\xE9ralis\xE9e (Verg\xE8se, 30)|0|0|0|0
+76032|Eau min\xE9rale Plancoet, embouteill\xE9e, gazeuse ou plate, faiblement min\xE9ralis\xE9e (Plancoet, 22)|0|0|0|0
+76091|Eau min\xE9rale Prince Noir, embouteill\xE9e, plate, riche en sels min\xE9raux (St-Antonin-Noble-Val, 82)|0|0|0|0
+76033|Eau min\xE9rale Propiac, embouteill\xE9e, plate, riche en sels min\xE9raux (Propiac, 26)|1|0|0|0
+76034|Eau min\xE9rale Puits St-Georges, embouteill\xE9e, gazeuse, moyennement min\xE9ralis\xE9e (St-Romain-le-Puy, 42)|0|0|0|0
+76035|Eau min\xE9rale Qu\xE9zac, embouteill\xE9e, gazeuse, moyennement min\xE9ralis\xE9e (Qu\xE9zac, 48)|0|0|0|0
+76036|Eau min\xE9rale Reine des basaltes, embouteill\xE9e, gazeuse, moyennement min\xE9ralis\xE9e (Asperjoc, 07)|0|0|0|0
+76037|Eau min\xE9rale Rozana, embouteill\xE9e, gazeuse, riche en sels min\xE9raux (Beauregard, 63)|0|0|0|0
+76038|Eau min\xE9rale Sail-les-Bains, embouteill\xE9e, plate, faiblement min\xE9ralis\xE9e (Sail-les-Bains, 42)|0|0|0|0
+76039|Eau min\xE9rale Salvetat, embouteill\xE9e, gazeuse, moyennement min\xE9ralis\xE9e (La Salvetat, 34)|0|0|0|0
+76074|Eau min\xE9rale San Bernardo, embouteill\xE9e, gazeuse ou plate, tr\xE8s faiblement min\xE9ralis\xE9e (Italie)|0|0|0|0
+76075|Eau min\xE9rale San Pellegrino, embouteill\xE9e, gazeuse, moyennement min\xE9ralis\xE9e (Italie)|0|0|0|0
+76076|Eau min\xE9rale Spa-Reine, embouteill\xE9e, gazeuse ou plate, moyennement min\xE9ralis\xE9e (Belgique)|0|0|0|0
+76092|Eau min\xE9rale St-Alban, embouteill\xE9e, gazeuse, moyennement min\xE9ralis\xE9e (St-Alban, 42)|0|0|0|0
+76043|Eau min\xE9rale St-Amand, embouteill\xE9e, gazeuse ou plate, moyennement min\xE9ralis\xE9e (St-Amand, 59)|0|0|0|0
+76044|Eau min\xE9rale St-Antonin, embouteill\xE9e, plate, riche en sels min\xE9raux (St-Antonin-Noble-Val, 82)|0|0|0|0
+76046|Eau min\xE9rale St-Di\xE9ry, embouteill\xE9e, gazeuse, riche en sels min\xE9raux (St-Di\xE9ry, 63)|0|0|0|0
+76093|Eau min\xE9rale St-G\xE9ron, embouteill\xE9e, gazeuse, moyennement min\xE9ralis\xE9e (St-G\xE9ron, 43)|0|0|0.1|0
+76094|Eau min\xE9rale St-Michel-de-Mourcairol, embouteill\xE9e, gazeuse, moyennement min\xE9ralis\xE9e (Les Aires, 34)|0|0|0.1|0
+76049|Eau min\xE9rale St-Yorre, embouteill\xE9e, gazeuse, riche en sels min\xE9raux (Saint-Yorre, 03)|0|0|0|0
+76047|Eau min\xE9rale Ste-Marguerite, embouteill\xE9e, gazeuse, moyennement min\xE9ralis\xE9e (St-Maurice, 63)|0|0|0|0
+76050|Eau min\xE9rale Thonon, embouteill\xE9e, plate, faiblement min\xE9ralis\xE9e (Thonon, 74)|0|0|0|0
+76095|Eau min\xE9rale Treignac, embouteill\xE9e, plate, tr\xE8s faiblement min\xE9ralis\xE9e (Treignac, 19)|0|0|0|0
+76096|Eau min\xE9rale Vals, embouteill\xE9e, gazeuse, moyennement min\xE9ralis\xE9e (Vals-les-Bains, 07)|0|0|0|0
+76052|Eau min\xE9rale Vals-Vivaraise, embouteill\xE9e, gazeuse, moyennement min\xE9ralis\xE9e (Vals, 07)|0|0|0|0
+76078|Eau min\xE9rale Valvert, embouteill\xE9e, plate, faiblement min\xE9ralis\xE9e (Belgique)|0|0|0|0
+76097|Eau min\xE9rale Vauban, embouteill\xE9e, plate, moyennement min\xE9ralis\xE9e (St-Amand-les-Eaux, 59)|0|0|0.1|0
+76103|Eau min\xE9rale Velleminfroy, embouteill\xE9e, gazeuse ou plate, riche en sels min\xE9raux (Chatenois, 70)|0|0|0|0
+76053|Eau min\xE9rale Ventadour, embouteill\xE9e, gazeuse, faiblement min\xE9ralis\xE9e (Le Pestrin, 07)|0|0|0|0
+76054|Eau min\xE9rale Vernet, embouteill\xE9e, gazeuse, faiblement min\xE9ralis\xE9e (Prades, 07)|0|0|0|0
+76024|Eau min\xE9rale Verni\xE8re, embouteill\xE9e, gazeuse, moyennement min\xE9ralis\xE9e (Les Aires, 34)|0|0|0|0
+76055|Eau min\xE9rale Vichy C\xE9lestins, embouteill\xE9e, gazeuse, riche en sels min\xE9raux (Saint-Yorre, 03)|0|0|0|0
+76056|Eau min\xE9rale Vittel, embouteill\xE9e, plate, moyennement min\xE9ralis\xE9e (Vittel, 88)|0|0|0|0
+76058|Eau min\xE9rale Volvic active, embouteill\xE9e, gazeuse, faiblement min\xE9ralis\xE9e (Volvic, 63)|0|0|0|0
+76057|Eau min\xE9rale Volvic, embouteill\xE9e, plate, faiblement min\xE9ralis\xE9e (Volvic, 63)|0|0|0|0
+76059|Eau min\xE9rale Wattwiller, embouteill\xE9e, gazeuse ou plate, faiblement min\xE9ralis\xE9ee (Wattwiller, 68)|0|0|0|0
+18009|Eau min\xE9rale, embouteill\xE9e, faiblement min\xE9ralis\xE9e (aliment moyen)|0|0|0|0
+18046|Eau min\xE9rale, embouteil\xE9e, gazeuse (aliment moyen)|0|0|0|0
+18045|Eau min\xE9rale, embouteil\xE9e, plate (aliment moyen)|0|0|0|0
+31021|Ecorce d'orange confite|307|0.6|75.6|0.1
+10088|Ecrevisses, d\xE9cortiqu\xE9es, cuites, r\xE9frig\xE9r\xE9es, pr\xE9emball\xE9es|83|18.6|0.1|0.9
+12729|Edam|320|25.2|0|24.4
+31076|Edulcorant \xE0 base de sucre et aspartame (petits morceaux)|398|0.8|98.7|0
+12099|Emmental de Savoie ou emmenthal de Savoie|396|29.1|0|30.8
+12115|Emmental ou emmenthal|373|27.3|0|28.8
+12118|Emmental ou emmenthal, r\xE2p\xE9|368|27.1|0.6|28.2
+26241|Empereur, filet, sans peau, cru|74|15|0|1.5
+25073|Endive au jambon, pr\xE9emball\xE9e|109|7.4|4.7|6.3
+20026|Endive, crue|17|1.2|2.8|0.2
+20316|Endive, r\xF4tie/cuite au four|22|1.1|4.4|0.1
+23008|Entremets type Op\xE9ra|392|5.2|37.6|24
+11081|Epice (aliment moyen)|327|12.6|37.8|7.8
+20083|Epinard, hach\xE9 ou pur\xE9e ou en branches, surgel\xE9, cru|28|3.3|1|0.5
+36318|Escalope pan\xE9e, viennoise ou milanaise, dinde, cuite|211|14.1|13.5|10.9
+36036|Escalope pan\xE9e, viennoise ou milanaise, poulet, cuite|339|7.2|21.7|24
+25173|Escalope pan\xE9e, viennoise ou milanaise, veau, cuite|271|22.9|12.6|14.1
+10042|Escargot en sauce au beurre persill\xE9, pr\xE9emball\xE9, cuit|275|12.9|1.8|23.7
+10008|Escargot, cru|78|16.1|1.3|0.9
+10099|Escargot, cuit|85|16.6|1.4|1.4
+26082|Espadon, cru|134|18.9|1|6
+26093|Espadon, r\xF4ti/cuit au four|266|28.7|0|16.9
+11050|Estragon, s\xE9ch\xE9|342|22.8|42.8|7.2
+27012|Esturgeon d\u2019Europe occidentale, cru|127|17.7|0.9|5.8
+11221|Extrait de levure, \xE0 tartiner|187|42.4|3.5|0.4
+36401|Faisan, viande crue|126|23.2|0|3.7
+36403|Faisan, viande et peau crues|164|23.2|0|8
+36402|Faisan, viande r\xF4tie/cuite au four|239|32.4|0|12.1
+19638|Faisselle au coulis de fruits|93|3.5|8.5|5
+19639|Faisselle, 0% MG|37|4.4|4.7|0.1
+19641|Faisselle, 6% MG environ|84|4.4|3.4|5.5
+25460|Fajita au poulet, pr\xE9par\xE9 maison avec un kit|158|12.7|16|4.5
+25590|Falafel ou boulette de pois-chiche et/ou f\xE8ve, pr\xE9emball\xE9|211|7.4|17.7|10.8
+25571|Falafel ou boulette de pois-chiche et/ou f\xE8ve, vente \xE0 emporter|252|8.2|18.7|14.4
+23121|Far breton aux pruneaux|229|5.1|32|8
+30052|Farce porc et boeuf crue|309|11.8|4.4|26.5
+9550|Farine d'orge|337|11.3|64.4|1.6
+9480|Farine d'\xE9peautre (grand \xE9peautre)|352|12.5|64|3
+9410|Farine de bl\xE9 tendre ou froment T110|343|10.3|68.6|1.5
+9415|Farine de bl\xE9 tendre ou froment T150|342|12.2|64.9|1.5
+9440|Farine de bl\xE9 tendre ou froment T45 (pour p\xE2tisserie)|355|9.2|76.5|0.8
+9436|Farine de bl\xE9 tendre ou froment T55 (pour pains)|350|9.9|73.7|1
+9435|Farine de bl\xE9 tendre ou froment T65|346|11|71.5|1
+9445|Farine de bl\xE9 tendre ou froment T80|355|10.9|73.2|1.2
+9437|Farine de bl\xE9 tendre ou froment avec levure incorpor\xE9e|350|10|74|1
+9570|Farine de ch\xE2taigne|362|6.1|70.4|3.4
+9545|Farine de ma\xEFs|362|5.6|80.9|1.4
+9555|Farine de millet|350|10.2|63.2|4.1
+9580|Farine de pois chiche|359|22.4|47|6.7
+9520|Farine de riz|357|8|73.9|2.5
+9540|Farine de sarrasin|348|11.5|68.4|2.2
+9533|Farine de seigle T130|344|7.8|70.9|1.1
+9530|Farine de seigle T170|315|17.1|44.8|2.2
+9532|Farine de seigle T85|345|10.5|68.7|1.3
+20915|Farine de soja compl\xE8te|457|37.8|25.7|20.7
+20118|Fenouil, bouilli/cuit \xE0 l'eau|12|1.1|0.8|0.1
+20028|Fenouil, cru|18|1|2.6|0.2
+20356|Fenouil, cuit (aliment moyen)|12|0.4|1.8|0.1
+20317|Fenouil, cuit \xE0 l'\xE9touff\xE9e|12|0.2|1.9|0.1
+11066|Fenouil, graine|327|15.8|12.5|14.9
+11077|Fenugrec, graine|350|27.1|33.8|6.4
+12066|Feta, au lait de brebis 70% minimum et lait de ch\xE8vre 30% maximum|284|14.8|0.5|24.3
+51550|Feuille de brick ou khatfa, pr\xE9emball\xE9e|283|7|59|1.5
+23430|Feuille de brick ou khatfa, pr\xE9emball\xE9e, cuite \xE0 sec sans mati\xE8re grasse|277|6.8|57.1|1.8
+25217|Feuille de vigne farcie au riz ou dolmas, \xE9goutt\xE9e, pr\xE9emball\xE9e|150|2.6|18.6|6.5
+25401|Feuillet\xE9 ou friand au fromage, pr\xE9emball\xE9, cuit|302|8.2|28.1|17.1
+25398|Feuillet\xE9 ou friand au fromage, pr\xE9emball\xE9, \xE0 cuire|283|6.1|26.2|16.9
+25151|Feuillet\xE9 ou friand au poisson et/ou fruits de mer, pr\xE9emball\xE9, \xE0 cuire|260|6.5|27.9|13
+25399|Feuillet\xE9 ou friand aux escargots, pr\xE9emball\xE9|321|6.7|23.1|22.1
+25508|Feuillet\xE9 ou friand jambon fromage, fait maison|338|8.8|29.4|20.3
+25396|Feuillet\xE9 ou friand jambon fromage, pr\xE9emball\xE9|278|8.5|22.7|16.7
+25578|Feuillet\xE9 ou friand sal\xE9 (aliment moyen)|311|8.4|27.5|18.2
+25402|Feuillet\xE9 ou friand \xE0 la viande, pr\xE9emball\xE9|354|9.6|27.3|22.6
+26256|Ficelle picarde, pr\xE9emball\xE9e|151|8.6|11.9|7.5
+13063|Figue de Barbarie, chair et peau, avec p\xE9pins, crue|52|0.1|9.8|0.1
+13012|Figue, crue|68|1.2|13.5|0.2
+13013|Figue, s\xE8che|261|2.9|55|1.2
+28727|Filet de bacon|118|23.1|0.7|2.6
+1030|Fines tranches v\xE9g\xE9tales, pr\xE9emball\xE9es|242|29.7|4.1|11.1
+25550|Flammenkueche ou tarte flamb\xE9e aux lardons, pr\xE9emball\xE9e|300|8.8|31.8|14.8
+19674|Flan aux oeufs, rayon frais|113|4.1|17.7|2.7
+8297|Flan de l\xE9gumes aux oeufs|210|5.4|4.1|18.6
+23525|Flan p\xE2tissier aux oeufs ou \xE0 la parisienne|211|3.9|33.2|6.8
+11082|Fleur de sel, non iod\xE9e, non fluor\xE9e|0|0|0|0
+32140|Flocons d'avoine|369|11.4|57.7|7.8
+9313|Flocons d'avoine bouillis/cuits \xE0 l'eau|69|2.7|10.3|1.5
+4016|Flocons de pomme de terre, au lait ou \xE0 la cr\xE8me, d\xE9shydrat\xE9s|376|10|71|4
+4022|Flocons de pomme de terre, nature, d\xE9shydrat\xE9s|346|8|73.5|0.4
+24056|Florentin (biscuit sec au chocolat et aux amandes)|514|9.3|50.7|28.7
+26009|Fl\xE9tan de l'Atlantique ou fl\xE9tan, cru|96|21.2|0|1.3
+26154|Fl\xE9tan du Gro\xEBnland ou fl\xE9tan noir ou fl\xE9tan commun, cru|168|13.5|0|12.7
+26247|Fl\xE9tan du Gro\xEBnland ou fl\xE9tan noir ou fl\xE9tan commun, cuit \xE0 la vapeur|179|17.3|1.3|11.6
+7811|Focaccia, garnie|233|8|29.5|8.8
+26142|Foie de morue, appertis\xE9, \xE9goutt\xE9|433|7.2|1|44.4
+26141|Foie de morue, cru|623|5|1|66.6
+8331|Foie gras, canard, bloc (aliment moyen)|488|6.9|2.2|50.1
+8324|Foie gras, canard, bloc, 30% de morceaux|488|6.9|2.2|50.1
+8325|Foie gras, canard, bloc, 50% de morceaux|488|6.4|4.3|49.5
+8323|Foie gras, canard, bloc, sans morceaux|478|5.8|1.1|50
+8328|Foie gras, canard, cru|600|5.9|1.4|63.4
+8321|Foie gras, canard, entier, cuit|526|8.4|0|54.6
+40102|Foie, agneau, cru|137|21.8|0.2|5.5
+40103|Foie, agneau, cuit|162|23|4.4|5.8
+40121|Foie, canard, cru|131|18.7|3.5|4.6
+40115|Foie, dinde, cru|123|18.3|0|5.5
+40118|Foie, dinde, cuit|182|27|0|8.2
+40104|Foie, g\xE9nisse, cru|136|21|3.3|4.3
+40105|Foie, g\xE9nisse, cuit|165|26.3|2.2|5.7
+40110|Foie, lapin, cru|134|19|5.4|4
+40120|Foie, oie, cru|129|16.4|6.3|4.3
+40119|Foie, porc, cru|124|20.6|1.1|4.2
+40113|Foie, porc, cuit|159|26|3.8|4.4
+40111|Foie, poulet, cru|114|16.9|0.7|4.8
+40116|Foie, poulet, cuit|160|24.5|0.9|6.5
+40106|Foie, veau, cru|120|15.5|5.6|3.4
+40107|Foie, veau, cuit|140|19|9.2|3
+40108|Foie, volaille, cru|134|21.5|1.2|4.8
+40109|Foie, volaille, cuit|164|25.8|0|6.4
+11169|Fond de veau pour sauces et cuisson, d\xE9shydrat\xE9|343|8.5|59.5|7.4
+11304|Fond de veau, pr\xE9emball\xE9|41|3.1|2.4|2
+11171|Fond de volaille pour sauces et cuisson, d\xE9shydrat\xE9|336|10|63|4.5
+39233|Fondant au chocolat noir et cr\xE8me anglaise, rayon frais|211|4.5|19|13
+12121|Fontina|384|25.1|0.8|31.1
+23006|For\xEAt noire, p\xE2tisserie type g\xE9noise au chocolat et cr\xE8me multi-couches, avec ou sans cerises|317|3.7|39.1|14.8
+7812|Fougasse, garnie|320|9.5|42.1|11.8
+12522|Fourme d'Ambert|339|20.2|0|28.4
+12519|Fourme de Montbrison|365|22.1|0|30.8
+13014|Fraise, crue|35|0.6|6|0.2
+23009|Fraisier ou framboisier|221|2.6|25|12
+13015|Framboise, crue|48|1.2|5.8|0.8
+51510|Frik (bl\xE9 dur immature concass\xE9), cru|323|10.3|55.8|2.2
+51511|Frik (bl\xE9 dur immature concass\xE9), cuit, sans sel ajout\xE9|76|2.2|14|0.5
+4032|Frites de pommes de terre, surgel\xE9es, cuites en friteuse|258|3.3|32.7|11.9
+4044|Frites de pommes de terre, surgel\xE9es, pr\xE9frites, pour cuisson au four|142|2.4|21|4.7
+4046|Frites de pommes de terre, surgel\xE9es, pr\xE9frites, pour cuisson en friteuse|244|3.1|29.1|12.1
+4045|Frites de pommes de terre, surgel\xE9es, pr\xE9frites, pour cuisson micro-onde|223|3.3|27.2|10.2
+4030|Frites de pommes de terre, surgel\xE9es, r\xF4ties/cuites au four|213|3.8|32.6|6.6
+12999|Fromage (aliment moyen)|324|20.6|0.7|26.3
+19650|Fromage blanc et cr\xE8me fouett\xE9e, nature|133|6.6|3.8|9.9
+19643|Fromage blanc et cr\xE8me fouett\xE9e, sur lit de fruits, sucr\xE9|145|4.5|16|7
+12307|Fromage blanc fondu en portion (carr\xE9 ou b\xE2tonnet), enrichi en vitamines|305|8.2|3.4|28.7
+12306|Fromage blanc fondu en portion (carr\xE9), non enrichi en vitamines|305|8.6|3|28.6
+19709|Fromage blanc ou sp\xE9cialit\xE9 laiti\xE8re, aromatis\xE9, 0% MG, avec \xE9dulcorants, sans sucres ajout\xE9s|46|7.5|3.9|0
+19705|Fromage blanc ou sp\xE9cialit\xE9 laiti\xE8re, aromatis\xE9, 0% MG, avec \xE9dulcorants, sucr\xE9|47|5.6|6|0.1
+19697|Fromage blanc ou sp\xE9cialit\xE9 laiti\xE8re, aromatis\xE9, 0% MG, avec \xE9dulcorants, sucr\xE9, enrichi en vitamine D|54|6.5|6.7|0.1
+19714|Fromage blanc ou sp\xE9cialit\xE9 laiti\xE8re, aromatis\xE9, 0% MG, sucr\xE9|77|6.9|12.3|0.1
+19715|Fromage blanc ou sp\xE9cialit\xE9 laiti\xE8re, aromatis\xE9, 2-3% MG, sucr\xE9|99|6.1|12.8|2.6
+19718|Fromage blanc ou sp\xE9cialit\xE9 laiti\xE8re, aromatis\xE9, 7-8% MG, sucr\xE9|131|5.2|12.8|6.6
+19654|Fromage blanc ou sp\xE9cialit\xE9 laiti\xE8re, aux copeaux de chocolat, 7-8% MG, sucr\xE9|152|6|16.3|6.9
+19691|Fromage blanc ou sp\xE9cialit\xE9 laiti\xE8re, aux fruits, 0% MG, avec \xE9dulcorants, sucr\xE9, enrichi en vitamine D|54|6.4|6.5|0.1
+19656|Fromage blanc ou sp\xE9cialit\xE9 laiti\xE8re, aux fruits, 0% MG, sucr\xE9|80|7.3|12.8|0.2
+19657|Fromage blanc ou sp\xE9cialit\xE9 laiti\xE8re, aux fruits, 2-3% MG, sucr\xE9|98|6|12|2.9
+19659|Fromage blanc ou sp\xE9cialit\xE9 laiti\xE8re, aux fruits, 6-7% MG, sucr\xE9|139|5.5|14.4|6.5
+19708|Fromage blanc ou sp\xE9cialit\xE9 laiti\xE8re, sur lit de fruits, 0% MG, avec \xE9dulcorants, sans sucres ajout\xE9s, enrichi en vitamine D|53|6.8|5.6|0.2
+19707|Fromage blanc ou sp\xE9cialit\xE9 laiti\xE8re, sur lit de fruits, 0% MG, avec \xE9dulcorants, sucr\xE9, enrichi en vitamine D|53|6.3|6|0.4
+19725|Fromage blanc ou sp\xE9cialit\xE9 laiti\xE8re, sur lit de fruits, 0% MG, sucr\xE9|79|7.9|11.5|0.1
+19660|Fromage blanc ou sp\xE9cialit\xE9 laiti\xE8re, sur lit de fruits, 7-8% MG, sucr\xE9|129|4|12.8|6.9
+19501|Fromage blanc, nature ou aux fruits (aliment moyen)|80|6.9|6.3|2.8
+19644|Fromage blanc, nature, 0% MG|48|7.2|4.2|0.1
+19645|Fromage blanc, nature, 0% MG, enrichi en vitamine D|50|7.4|4.8|0.1
+19646|Fromage blanc, nature, 2-3% MG|76|7.1|3.9|3.2
+19648|Fromage blanc, nature, 2-3% MG, enrichi en vitamine D|76|6.2|4.9|3.1
+19716|Fromage blanc, nature, 2-3% MG, sucr\xE9|101|7.5|10.9|3.1
+19711|Fromage blanc, nature, 7-8% MG|116|5.4|5.9|7.6
+19712|Fromage blanc, nature, au lait de brebis, 5% MG environ|92|6.2|4.3|5.6
+19713|Fromage blanc, nature, au lait de ch\xE8vre, 7% MG environ|98|6.4|3|6.7
+12528|Fromage bleu au lait de vache, alleg\xE9 en mati\xE8re grasse|223|21|1|15
+12520|Fromage bleu au lait de vache, non all\xE9g\xE9 en mati\xE8re grasse|361|16.5|0.7|32.5
+12521|Fromage bleu d'Auvergne|342|20.2|0|29
+12523|Fromage bleu des Causses|350|20|0|30
+12762|Fromage de brebis corse \xE0 p\xE2te molle|426|20|0|38.4
+12824|Fromage de brebis \xE0 p\xE2te molle et cro\xFBte fleurie|297|17.6|0|25.2
+12747|Fromage de brebis \xE0 p\xE2te press\xE9e non cuite des Pyr\xE9n\xE9es, type tomme ou tome|393|21.8|0.7|33.6
+12812|Fromage de ch\xE8vre b\xFBche|285|18.4|0|23.3
+12813|Fromage de ch\xE8vre b\xFBche, all\xE9g\xE9 en mati\xE8re grasse|183|22.1|1|10
+12810|Fromage de ch\xE8vre demi-sec|353|21.1|0|29.8
+12805|Fromage de ch\xE8vre frais, type palet, crottin ou b\xFBchette|194|11.7|2.5|15.2
+12803|Fromage de ch\xE8vre lactique affin\xE9, type palet, crottin ou b\xFBchette|308|20.3|1.2|24.7
+12815|Fromage de ch\xE8vre sec|440|29.9|0|35.6
+12820|Fromage de ch\xE8vre \xE0 p\xE2te molle et cro\xFBte fleurie (type camembert, cab\xE9cou)|288|18.6|0|23.8
+12814|Fromage de ch\xE8vre \xE0 p\xE2te molle non press\xE9e non cuite et cro\xFBte naturelle|286|19.1|0.7|23
+12850|Fromage de ch\xE8vre \xE0 p\xE2te press\xE9e non cuite, type tomme ou tome ou gouda de ch\xE8vre|344|21.7|0.9|28.2
+12819|Fromage de ch\xE8vre \xE0 tartiner, nature|161|10.6|2.4|12.2
+12828|Fromage de lactos\xE9rum de brebis|190|9.9|4.3|14.8
+8400|Fromage de t\xEAte|184|13.8|3.1|12.9
+12304|Fromage fondu en portion (triangle), enrichi en vitamines|259|7.8|8.5|21.4
+12303|Fromage fondu en portion (triangle), non enrichi|238|11|8.5|17.6
+12300|Fromage fondu en tranchettes|246|13.8|5.3|18.5
+12305|Fromage fondu, all\xE9g\xE9 en mati\xE8re grasse|134|11.3|4.6|7.4
+12070|Fromage frais ou sp\xE9cialit\xE9 fromag\xE8re non affin\xE9e, ail et fines herbes, \xE0 tartiner, non all\xE9g\xE9e en mati\xE8re grasse|320|7.9|2.7|30.8
+12069|Fromage frais ou sp\xE9cialit\xE9 fromag\xE8re non affin\xE9e, nature, \xE0 tartiner, en barquette, all\xE9g\xE9e en mati\xE8re grasse|133|10.6|5.1|7.5
+12068|Fromage frais ou sp\xE9cialit\xE9 fromag\xE8re non affin\xE9e, nature, \xE0 tartiner, en barquette, non all\xE9g\xE9e en mati\xE8re grasse|225|6.1|3.3|20.7
+19572|Fromage frais type petit suisse, aromatis\xE9 chocolat, sucr\xE9|165|4.1|22.5|6.5
+19721|Fromage frais type petit suisse, aromatis\xE9, 2-3% MG, sucr\xE9|93|5.8|12.3|2.2
+19722|Fromage frais type petit suisse, aromatis\xE9, 2-3% MG, sucr\xE9, enrichi en vitamine D|90|4.8|12.2|2.5
+19719|Fromage frais type petit suisse, aux fruits, 2-3% MG, sucr\xE9|101|6.3|12.9|2.6
+19720|Fromage frais type petit suisse, aux fruits, 2-3% MG, sucr\xE9, enrichi en vitamine D|58|3.4|4.7|2.4
+19663|Fromage frais type petit suisse, nature, 0% MG|56|9.7|4.2|0.1
+19666|Fromage frais type petit suisse, nature, 10% MG environ|137|9|2.6|9.9
+19664|Fromage frais type petit suisse, nature, 4% MG environ|88|9.5|3.1|3.9
+25546|Fromage pan\xE9 au jambon, pr\xE9emball\xE9|262|17.4|15.3|14.6
+12053|Fromage pour tartiflette (p\xE2te molle et cro\xFBte mixte)|320|19.8|0.7|26.4
+12060|Fromage type feta, au lait de vache 100%|273|15.1|1.2|22.6
+12063|Fromage type feta, au lait de vache 100%, \xE0 l'huile et aux aromates|283|17.3|0.2|23.4
+12111|Fromage \xE0 effilocher ou \xE0 d\xE9rouler|307|23.3|2.7|22.4
+12004|Fromage \xE0 p\xE2te molle et cro\xFBte fleurie, all\xE9g\xE9 en mati\xE8re grasse (type camembert)|178|22.2|1.1|9.3
+12008|Fromage \xE0 p\xE2te molle et cro\xFBte fleurie, double cr\xE8me environ 30% MG|346|16.3|0.6|30.9
+12003|Fromage \xE0 p\xE2te molle et cro\xFBte fleurie, non all\xE9g\xE9 en mati\xE8re grasse (type camembert)|271|19.3|0|21.5
+12034|Fromage \xE0 p\xE2te molle et cro\xFBte lav\xE9e (aliment moyen)|313|19.6|0.4|25.9
+12035|Fromage \xE0 p\xE2te molle et cro\xFBte lav\xE9e, all\xE9g\xE9 en mati\xE8re grasse|200|21.2|1|12.4
+12041|Fromage \xE0 p\xE2te molle et cro\xFBte lav\xE9e, non all\xE9g\xE9 en mati\xE8re grasse|311|19.9|0|25.7
+12050|Fromage \xE0 p\xE2te molle et cro\xFBte mixte (lav\xE9e et fleurie) color\xE9e|336|17.8|1|29
+12015|Fromage \xE0 p\xE2te molle type carr\xE9 ou brique, \xE0 cro\xFBte fleurie, non all\xE9g\xE9 en mati\xE8re grasse|330|17.4|0|28.8
+12033|Fromage \xE0 p\xE2te molle, triple cr\xE8me, environ 38% MG|380|10.3|1.1|37.2
+12100|Fromage \xE0 p\xE2te press\xE9e cuite (aliment moyen)|396|27.3|0.3|31.6
+12116|Fromage \xE0 p\xE2te press\xE9e cuite type emmental ou emmenthal, all\xE9g\xE9 en mati\xE8re grasse|258|28.6|1.2|15.2
+12816|Fromage \xE0 p\xE2te press\xE9e demi-cuite|359|25.1|0|28.8
+12705|Fromage \xE0 p\xE2te press\xE9e non cuite type maasdam, all\xE9g\xE9 en mati\xE8re grasse|238|27.7|0.8|13.8
+12741|Fromage \xE0 p\xE2te press\xE9e non cuite type maasdam, non all\xE9g\xE9 en mati\xE8re grasse|359|25|0|28.4
+12721|Fromage \xE0 p\xE2te press\xE9e non cuite, enrob\xE9 de cire, all\xE9g\xE9 en mati\xE8re grasse|208|25|0|12
+12720|Fromage \xE0 p\xE2te press\xE9e non cuite, enrob\xE9 de cire, non all\xE9g\xE9 en mati\xE8re grasse|303|21.1|0|23.8
+31077|Fructose|399|0|99.8|0
+31027|Fruit confit|297|0.2|72.4|0.1
+13999|Fruit cru (aliment moyen)|57|0.7|12.1|0.3
+13016|Fruit de la passion ou maracudja, chair sans peau, avec p\xE9pins, cru|102|2.1|10.9|3
+13996|Fruit s\xE9ch\xE9 (aliment moyen)|267|2.1|61.3|0.6
+10043|Fruits de mer (aliment moyen)|103|19.5|2.5|1.7
+10080|Fruits de mer, m\xE9lange ou cocktail, surgel\xE9s, cuits|80|13.5|2.8|1.6
+15065|Fruits \xE0 coques et cacahu\xE8te, sal\xE9 (aliment moyen)|630|23.6|17.6|50.1
+15066|Fruits \xE0 coques et cacahu\xE8te, sans sel ajout\xE9 (aliment moyen)|632|18.2|10.5|55
+20994|Fucus v\xE9siculeux (Fucus serratus ou Fucus vesiculosus), s\xE9ch\xE9 ou d\xE9shydrat\xE9|194|9.1|12.4|1.7
+11303|Fumet de poisson, pr\xEAt \xE0 consommer, pr\xE9emball\xE9|54|5.1|3.8|2
+20517|F\xE8ve \xE0 \xE9cosser, fra\xEEche, crue|62|6.8|4.2|0.7
+20500|F\xE8ve, bouillie/cuite \xE0 l'eau|83|8.1|9.3|0.8
+20543|F\xE8ve, fra\xEEche, surgel\xE9e, bouillie/cuite \xE0 l'eau|64|5.6|7.4|0.2
+20542|F\xE8ve, pel\xE9e, fra\xEEche, surgel\xE9e, bouillie/cuite \xE0 l'eau|72|6.4|9|0.5
+20541|F\xE8ve, pel\xE9e, fra\xEEche, surgel\xE9e, crue|99|9.6|12.2|0.3
+20518|F\xE8ve, s\xE8che|301|26.1|33.3|1.5
+4090|F\xE9cule de pomme de terre|348|0|86.3|0.2
+8350|Galantine|109|22|1.3|1.7
+7357|Galette de c\xE9r\xE9ale(s) souffl\xE9e(s), aux graines|382|9|77.7|3.9
+25233|Galette de c\xE9r\xE9ales au fromage (sans soja), pr\xE9emball\xE9e|241|7|27.8|10.3
+25234|Galette de c\xE9r\xE9ales aux l\xE9gumes (sans soja), pr\xE9emball\xE9e|211|5.3|28|7.6
+7353|Galette de c\xE9r\xE9ales souffl\xE9es|388|10.6|77.9|2.9
+7354|Galette de ma\xEFs souffl\xE9|387|7.4|83.5|1.9
+7356|Galette de ma\xEFs souffl\xE9, napp\xE9e de chocolat|481|7.7|63.2|20.8
+7352|Galette de riz complet souffl\xE9|381|8.8|77.9|3
+7355|Galette de riz souffl\xE9, napp\xE9e de chocolat|494|7.7|60.7|23.2
+23801|Galette de sarrasin, nature, souple (\xE0 garnir) pr\xE9emball\xE9e|161|5.8|30.5|1.7
+23684|Galette des rois feuillet\xE9e, fourr\xE9e frangipane, et Pithiviers|438|7.6|33.4|30
+23680|Galette des rois feuillet\xE9e, fourr\xE9e \xE0 la pomme|289|3.4|29.1|17.2
+25592|Galette ou pav\xE9 au bl\xE9 (seitan) et l\xE9gumes, pr\xE9emball\xE9|208|13.4|20.8|7.1
+25593|Galette ou pav\xE9 au bl\xE9 et soja (convient aux v\xE9ganes ou v\xE9g\xE9taliens), pr\xE9emball\xE9|215|17.5|8.2|11
+25594|Galette ou pav\xE9 au bl\xE9 et soja (ne convient pas aux v\xE9ganes ou v\xE9g\xE9taliens), pr\xE9emball\xE9|201|11.1|13.3|10.2
+20914|Galette ou pav\xE9 au soja|252|17|8.5|14.7
+25595|Galette ou pav\xE9 au soja et fromage, pr\xE9emball\xE9|204|16.8|6.1|12
+25596|Galette ou pav\xE9 au soja et l\xE9gumes, pr\xE9emball\xE9|175|14.4|8.4|8.1
+25597|Galette ou pav\xE9 au soja, fromage et l\xE9gumes, pr\xE9emball\xE9|180|15.1|7.7|9.1
+25591|Galette ou pav\xE9 aux lentilles, soja et l\xE9gumes, pr\xE9emball\xE9|170|10.6|16.7|5.6
+54035|Gari, semoule de manioc ferment\xE9e et s\xE9ch\xE9e|340|1.1|81.6|0.7
+23850|Gaufre bruxelloise ou li\xE9geoise nature, artisanale|301|8|36.1|13.4
+23853|Gaufre croustillante (fine ou s\xE8che), nature ou sucr\xE9e, pr\xE9emball\xE9e|477|6.2|67.6|19.7
+23849|Gaufre fine fourr\xE9e au miel, au caramel ou \xE0 la vergeoise, pr\xE9emball\xE9e|455|4.6|67|18.3
+23852|Gaufre moelleuse (type bruxelloise ou li\xE9geoise), au chocolat, pr\xE9emball\xE9e|460|5.6|54.4|23.9
+23851|Gaufre moelleuse (type bruxelloise ou li\xE9geoise), nature ou sucr\xE9e, pr\xE9emball\xE9e|455|6.2|52.1|24.1
+24300|Gaufrette (\xE9ventail, cigarette\u2026), sans fourrage|437|6.5|80|9.7
+24311|Gaufrette fourr\xE9e et/ou enrob\xE9e de chocolat|534|6.6|56.6|30.5
+24320|Gaufrette fourr\xE9e, aux fruits|355|4.1|81|0.8
+24312|Gaufrette fourr\xE9e, aux fruits \xE0 coque (noisette, amande, pralin\xE9, etc.), avec ou sans chocolat|562|9|49|36.1
+24313|Gaufrette, fourr\xE9e vanille|538|5.8|60.1|30.1
+11176|Gel\xE9e au mad\xE8re|136|24.4|9.8|0
+11175|Gel\xE9e au mad\xE8re, d\xE9shydrat\xE9e|262|47|18|0.2
+30998|Gel\xE9e de framboise (extra ou classique)|249|0.6|61|0.1
+31095|Gel\xE9e de groseille (extra ou classique)|244|0.2|59.7|0
+30991|Gel\xE9e de m\xFBre (extra ou classique)|245|0.5|60|0.3
+30886|Gel\xE9e, autres fruits ou m\xE9lange de fruits (extra ou classique)|252|0.1|61.9|0.1
+9660|Germe de bl\xE9|375|29.2|35.1|9.5
+36603|Gibier \xE0 plumes, viande, cuit (aliment moyen)|203|24.9|0|11.5
+14008|Gibier \xE0 poil, cuit (aliment moyen)|160|30.2|0|4.4
+1002|Gin|265|0|0|0
+11006|Gingembre, poudre|335|9|58.3|4.2
+11074|Gingembre, racine fra\xEEche|33|1.1|3.4|1.1
+39517|Glace au yaourt|126|3.4|22.7|2.2
+39527|Glace ou cr\xE8me glac\xE9e, bac ou pot (aliment moyen)|171|2.8|25|6.5
+39503|Glace ou cr\xE8me glac\xE9e, b\xE2tonnet enrobage chocolat|329|3.2|33.3|20
+39535|Glace ou cr\xE8me glac\xE9e, b\xE2tonnet enrobage fruits|160|1.5|26.8|5.1
+39509|Glace ou cr\xE8me glac\xE9e, c\xF4ne (taille standard)|290|3.4|36.8|13.5
+39515|Glace ou cr\xE8me glac\xE9e, en bac|191|2.5|26.1|8.4
+39520|Glace ou cr\xE8me glac\xE9e, gourmande, en bac|231|3.3|29.4|11
+39521|Glace ou cr\xE8me glac\xE9e, gourmande, en pot|256|3.9|29.2|13.6
+39522|Glace ou cr\xE8me glac\xE9e, mini c\xF4ne|351|3.8|40.2|19
+39531|Glace ou cr\xE8me glac\xE9e, petit pot enfant|170|2.3|24.9|6.6
+39523|Glace ou cr\xE8me glac\xE9e, pot individuel|233|3.6|23.3|13.8
+39526|Glace \xE0 l'eau|84|0.2|20.5|0.2
+39500|Glace \xE0 l'eau ou sorbet ou cr\xE8me glac\xE9e, tout parfum (aliment moyen)|249|2.7|32|11.9
+25510|Gnocchi \xE0 la pomme de terre, cuit|178|5|34.1|2
+26264|Gnocchi \xE0 la pomme de terre, \xE0 cuire|176|4.7|35|1.4
+26265|Gnocchi \xE0 la semoule, \xE0 cuire|200|6.2|37|2.6
+58100|Gombo, fruit, cru|31|1.9|3.8|0.2
+58103|Gombo, fruit, cuit|22|1.9|2|0.2
+12524|Gorgonzola|318|19.1|0|26.9
+12736|Gouda|369|24.2|0|30.2
+12767|Gouda au cumin|378|23.6|0.6|31
+25437|Goug\xE8re|399|16.2|22.7|26.6
+13083|Goyave, chair sans peau, crue|68|2.5|9|0.9
+24231|Go\xFBter sec fourr\xE9 ("sandwich\xE9") parfum chocolat|471|6.3|67.5|18.5
+24230|Go\xFBter sec fourr\xE9 ("sandwich\xE9") parfum chocolat, au bl\xE9 complet|465|5.9|69.3|17.2
+24240|Go\xFBter sec fourr\xE9 ("sandwich\xE9") parfum fruits|407|5.1|73.6|9.4
+24225|Go\xFBter sec fourr\xE9 ("sandwich\xE9") parfum lait ou vanille|478|5|70|19
+20993|Gracilaire ou ogonori (Gracilaria verrucosa), s\xE9ch\xE9e ou d\xE9shydrat\xE9e|232|17.8|23.4|1.8
+9681|Graine de couscous (semoule de bl\xE9 dur pr\xE9cuite), \xE0 cuire|366|13.5|72.7|1.3
+20029|Graine germ\xE9e de haricot mungo ou pousse de "soja", appertis\xE9e, \xE9goutt\xE9e|22|1.6|2.6|0.1
+20183|Graine germ\xE9e de haricot mungo ou pousse de "soja", crue|28|2.8|3.4|0.2
+20521|Graine germ\xE9e de lentille, fra\xEEche, crue|123|9|19|0.6
+15029|Graine germ\xE9e de luzerne, crue|29|4|0.8|0.7
+32000|Grains de bl\xE9 souffl\xE9s au miel ou caramel, enrichis en vitamines et min\xE9raux|390|7.3|82.8|2
+32040|Grains de bl\xE9 souffl\xE9s au miel ou caramel, non enrichis en vitamines et min\xE9raux|382|8.9|77.6|2.5
+16560|Graisse d'oie|898|0|0|99.8
+16550|Graisse de canard|898|0|0|99.8
+16570|Graisse de dinde|898|0|0|99.8
+16540|Graisse de poulet|898|0|0|99.8
+12123|Grana Padano|399|33.2|1.2|28.5
+25052|Gratin d'aubergine, pr\xE9emball\xE9|105|1.5|5.5|8
+25056|Gratin dauphinois, pr\xE9emball\xE9|113|3.4|14.5|4.2
+25101|Gratin de chou-fleur, pr\xE9emball\xE9|86|3|3.3|6.5
+25588|Gratin de l\xE9gumes en sauce blanche type b\xE9chamel, pr\xE9emball\xE9, cuit|105|3.6|6.7|6.5
+25238|Gratin de l\xE9gumes, fait maison|107|3.1|3.6|8.5
+25162|Gratin de l\xE9gumes, pr\xE9emball\xE9|106|3.4|6.9|6.7
+25154|Gratin de poisson et pur\xE9e ou brandade aux pommes de terre ou parmentier de poisson, pr\xE9emball\xE9|117|6.4|8.6|6.2
+25122|Gratin de p\xE2tes au jambon, pr\xE9emball\xE9|179|7.1|16.4|9.2
+25037|Gratin ou cassolette de poisson et / ou fruits de mer, pr\xE9emball\xE9, cru|105|6.1|8.4|5.1
+25038|Gratin ou cassolette de poisson et / ou fruits de mer, pr\xE9emball\xE9, cuit|117|6.7|5.3|7.5
+13018|Grenade, chair sans peau, avec p\xE9pins, crue|81|1.4|14.3|1.2
+26128|Grenadier (de roche), cru|69|15.4|0|0.8
+34500|Grenouille, cuisse, crue|70|16.2|0.7|0.3
+34501|Grenouille, cuisse, grill\xE9e/po\xEAl\xE9e|96|21.9|0|0.9
+38414|Gressin, au s\xE9same|443|14|59.3|15.7
+38415|Gressin, au s\xE9same, all\xE9g\xE9 en mati\xE8re grasse|427|15.4|56.8|13.9
+7525|Gressin, nature (sans s\xE9same)|428|12.5|68.8|10.5
+26219|Grondin perlon, cru|97|20.3|0|1.8
+26106|Grondin, cru|108|19|3.4|2
+13020|Groseille \xE0 maquereau, crue|39|0.9|4.5|0.6
+13019|Groseille, crue|67|1.6|7.1|0.7
+12113|Gruy\xE8re IGP France|415|27.6|0.7|33.2
+12114|Gruy\xE8re, sans pr\xE9cision (origine France ou Suisse)|408|25.8|0.8|33.5
+25620|Guacamole, pr\xE9emball\xE9|191|1.8|4.6|17.2
+31050|Guimauve ou marshmallow|336|3.3|80.7|0.1
+31093|Guimauve ou marshmallow, enrob\xE9 de chocolat|383|4.4|67.5|10.5
+23000|G\xE2teau (aliment moyen)|410|5.5|51.8|19.6
+23005|G\xE2teau Paris-Brest (p\xE2te \xE0 choux cr\xE8me mousseline pralin\xE9)|327|5.4|29.1|20.5
+23586|G\xE2teau au chocolat type fondant ou mi-cuit, pr\xE9emball\xE9|467|6|43|29.7
+39234|G\xE2teau au chocolat, coeur fondant, rayon frais|373|6.6|41.2|19.5
+23585|G\xE2teau au chocolat, pr\xE9emball\xE9|445|5.9|51|24
+24664|G\xE2teau aux amandes type financier, pr\xE9emball\xE9|447|8.3|44.3|25.7
+23803|G\xE2teau basque aux cerises|395|4.3|63.3|13.5
+23802|G\xE2teau basque \xE0 la cr\xE8me p\xE2tissi\xE8re|340|3.8|51.5|13
+23120|G\xE2teau breton fourr\xE9 \xE0 la cr\xE8me de pruneaux, pr\xE9emball\xE9|453|5.2|59.3|21.3
+23536|G\xE2teau de riz au caramel, rayon frais|144|3.3|25.4|3.2
+23534|G\xE2teau de semoule aux raisins et caramel, rayon frais|146|3.8|24.5|3.6
+23925|G\xE2teau marbr\xE9 au chocolat, pr\xE9emball\xE9|438|5.7|50.5|23.2
+23103|G\xE2teau moelleux au citron, pr\xE9emball\xE9|411|6.8|49.6|20.4
+23938|G\xE2teau moelleux aux fruits \xE0 coque, type g\xE2teau creusois, pr\xE9emball\xE9|418|6.3|48.8|21.5
+23937|G\xE2teau moelleux aux fruits, pr\xE9emball\xE9|382|3|69|10
+23943|G\xE2teau moelleux aux p\xE9pites de chocolat, type mini-cake, pr\xE9emball\xE9|442|5.4|50.2|23.6
+23945|G\xE2teau moelleux fourr\xE9 au chocolat et au lait, enrob\xE9 de chocolat, pr\xE9emball\xE9|446|5.8|52.9|23.1
+31073|G\xE2teau moelleux fourr\xE9 au chocolat et au lait, enrob\xE9 de chocolat, pr\xE9emball\xE9, rayon frais|449|6|42.4|28
+23944|G\xE2teau moelleux fourr\xE9 au chocolat et enrob\xE9 ou napp\xE9 de chocolat, pr\xE9emball\xE9|440|5|53.8|21.8
+23939|G\xE2teau moelleux fourr\xE9 au chocolat, type mini-cake, mini-roul\xE9, ourson\u2026, pr\xE9emball\xE9|414|5.4|55.4|18.2
+23941|G\xE2teau moelleux fourr\xE9 aux fruits type mini-roul\xE9 ou mini-cake fourr\xE9, pr\xE9emball\xE9|374|4.6|57.7|12.8
+23594|G\xE2teau moelleux nature type g\xE9noise, pr\xE9emball\xE9|378|6.7|57.6|13.2
+23935|G\xE2teau moelleux nature, pr\xE9emball\xE9|438|5.4|53.1|22.4
+24675|G\xE2teau moelleux sans gluten (cake, brownie\u2026), au chocolat, pr\xE9emball\xE9|434|5.4|49.6|24.4
+24674|G\xE2teau moelleux sans gluten (cake, madeleine\u2026), pr\xE9emball\xE9|443|4.7|50.7|24.2
+23540|G\xE2teau moka ou g\xE2teau au caf\xE9|386|4.1|23|30.8
+23007|G\xE2teau mousse de fruits sur g\xE9noise, type miroir, bavarois|265|2.8|30.8|14.5
+23588|G\xE2teau ou cake au yaourt, pr\xE9emball\xE9|409|5.9|52|19.1
+11007|G\xE9latine, s\xE8che|348|86.9|0|0.1
+31047|G\xE9lifiant pour confitures|278|0|62|0
+40701|G\xE9sier, canard, confit, appertis\xE9|148|32.4|0|2.1
+40700|G\xE9sier, poulet, cru|99|16.8|0|3.5
+25009|Hachis parmentier \xE0 la viande, pr\xE9emball\xE9|138|6|9.4|8.2
+28927|Hach\xE9 de volaille|137|17.7|3.5|5.7
+30181|Hach\xE9 v\xE9g\xE9tal \xE0 base de soja, pr\xE9emball\xE9|143|12.6|7|5.8
+1032|Hach\xE9 \xE0 base de boeuf et soja, pr\xE9emball\xE9|214|15|2.5|14.6
+26090|Haddock (fum\xE9) ou \xE9glefin fum\xE9|97|22.6|0|0.7
+25413|Hamburger, de restauration rapide|251|13.3|29.5|8.4
+26013|Hareng fum\xE9, au naturel|167|16.5|0.5|11
+25998|Hareng fum\xE9, doux|163|18.1|0.4|9.9
+26232|Hareng fum\xE9, \xE0 l'huile|168|15.1|2|11
+26238|Hareng gras, cru|175|18.7|0.8|10.8
+26237|Hareng maigre, cru|111|18.3|0|4.2
+26010|Hareng marin\xE9 ou rollmops, pr\xE9emball\xE9|189|13.7|1.9|13.8
+26011|Hareng, cru|176|17.7|0|11.7
+26012|Hareng, frit|201|23|0|12.1
+26014|Hareng, grill\xE9/po\xEAl\xE9|193|21.6|1|11.4
+20063|Haricot beurre, appertis\xE9, \xE9goutt\xE9|23|1.2|3.2|0.2
+20318|Haricot beurre, bouilli/cuit \xE0 l'eau|35|2.2|4.5|0.3
+20195|Haricot beurre, cru|38|1.8|5.6|0.1
+20203|Haricot beurre, surgel\xE9, cru|33|1.8|4.6|0.2
+20511|Haricot blanc, appertis\xE9, \xE9goutt\xE9|86|5.9|10.9|0.5
+20502|Haricot blanc, bouilli/cuit \xE0 l'eau|112|6.8|12|1.1
+20501|Haricot blanc, sec|307|23.4|43.9|0.8
+20293|Haricot coco, bouilli/cuit \xE0 l'eau|130|9.6|13.7|0.5
+20529|Haricot de Lima ou pois savon ou pois du Cap ou pois souche, cru|105|6.8|15.3|0.9
+20992|Haricot de mer (Himanthalia elongata), s\xE9ch\xE9e ou d\xE9shydrat\xE9e|227|9.9|26.4|2.3
+20508|Haricot flageolet, appertis\xE9, \xE9goutt\xE9|93|6.1|12.2|0.8
+20513|Haricot flageolet, bouilli/cuit \xE0 l'eau|112|6.8|12|1.1
+20537|Haricot flageolet, frais, surgel\xE9, cru|153|9.3|25.6|0.5
+20540|Haricot flageolet, vert, bouilli/cuit \xE0 l'eau|115|8.5|13|0.9
+20539|Haricot flageolet, vert, sec|315|19.1|42.1|2.6
+20531|Haricot mungo, frais, bouilli/cuit \xE0 l'eau|96|7.5|11.9|0.6
+20530|Haricot mungo, sec|343|25.2|47.6|1.6
+20269|Haricot plat, cru|32|1.9|4.5|0.1
+20524|Haricot rouge, appertis\xE9, \xE9goutt\xE9|108|8.3|13|1
+20503|Haricot rouge, bouilli/cuit \xE0 l'eau|116|9.6|12.3|0.6
+20525|Haricot rouge, sec|314|22.5|46.1|1.1
+20062|Haricot vert, appertis\xE9, \xE9goutt\xE9|23|1.3|2.1|0.3
+20320|Haricot vert, bouilli/cuit \xE0 l'eau|27|1.8|3.4|0.1
+20061|Haricot vert, cru|32|1.8|4.1|0.2
+20030|Haricot vert, cuit|29|2|3|0.2
+20070|Haricot vert, surgel\xE9, cru|33|1.8|4.8|0.2
+20071|Haricot vert, surgel\xE9, cuit|34|1.5|5.1|0.2
+20194|Haricots blancs \xE0 la sauce tomate, appertis\xE9s|80|4.8|11.7|0.5
+20257|Haricots verts, pur\xE9e|56|1.7|4.2|2.9
+11112|Harissa (sauce au piment), pr\xE9emball\xE9e|76|2.7|7.3|2.9
+11080|Herbes aromatiques fra\xEEches (aliment moyen)|51|3.3|4.7|0.9
+11060|Herbes de Provence, s\xE9ch\xE9es|283|11.5|23.1|7.2
+26214|Hoki de Nouvelle-Z\xE9lande, cru|76|15.6|0|1.5
+26213|Hoki, tout lieu de p\xEAche, cru|92|17.8|0|2.4
+10009|Homard, bouilli/cuit \xE0 l'eau|91|19.6|0.1|1.3
+10010|Homard, cru|86|17.9|0.9|1.1
+25403|Hot-dog, pr\xE9emball\xE9|278|10.9|26.3|13.8
+25621|Houmous, pr\xE9emball\xE9|258|8.1|9|19.9
+17700|Huile combin\xE9e (m\xE9lange d'huiles)|897|0|0.5|99.5
+17701|Huile combin\xE9e, m\xE9lange d'huile d'olive et de graines|900|0|0|100
+17030|Huile d'amande|900|0|0|100
+17040|Huile d'arachide|899|0.2|0|99.9
+17900|Huile d'argan ou d'argane|889|0|0|98.7
+17100|Huile d'avocat|900|0|0|100
+17270|Huile d'olive vierge extra|899|0.2|0|99.9
+16401|Huile de beurre ou beurre concentr\xE9|900|0.3|0|99.9
+17850|Huile de chanvre|900|0|0.2|100
+17130|Huile de colza|900|0|0|100
+17170|Huile de coton|900|0|0|100
+17630|Huile de foie de morue|900|0|0|100
+17110|Huile de germe de bl\xE9|900|0|0|100
+17650|Huile de hareng|900|0|0|100
+17180|Huile de lin|900|0|0|100
+17190|Huile de ma\xEFs|900|0|0|100
+17210|Huile de noisette|900|0|0|100
+17220|Huile de noix|900|0|0|100
+17020|Huile de noyaux d'abricot|900|0|0|100
+16150|Huile de palme, raffin\xE9e|900|0|0|100
+17325|Huile de pavot|900|0|0|100
+17350|Huile de p\xE9pins de raisin|900|0|0|100
+17640|Huile de sardine|900|0|0|100
+17645|Huile de saumon|900|0|0|100
+17420|Huile de soja|900|0|0|100
+17390|Huile de son de riz|900|0|0|100
+17400|Huile de s\xE9same|900|0|0|100
+17440|Huile de tournesol|900|0.2|0|100
+16030|Huile ou beurre de cacao|900|0|0|100
+16110|Huile ou beurre de karit\xE9|900|0|0|100
+16060|Huile ou graisse de coco (coprah), raffin\xE9e|900|0|0|100
+16040|Huile ou graisse de coco, sans pr\xE9cision|897|0|0.4|99.5
+16050|Huile ou graisse de coco, vierge|899|0.2|0|99.9
+16200|Huile ou graisse de palmiste, sans pr\xE9cision|900|0|0|100
+16128|Huile pour friture, sans pr\xE9cision|900|0|0|100
+17001|Huile v\xE9g\xE9tale (aliment moyen)|899|0.2|0|99.9
+10035|Hu\xEEtre creuse, crue|67|8.6|3.9|1.9
+10036|Hu\xEEtre plate, crue|54|10.2|1.2|0.9
+10011|Hu\xEEtre, sans pr\xE9cision, crue|67|8.6|3.9|1.9
+20823|Igname cousse-couche, pulpe, cuit \xE0 la vapeur, pr\xE9lev\xE9 \xE0 la Martinique|89|1.6|17.9|0.3
+20824|Igname jaune, pulpe, cuit \xE0 la vapeur, pr\xE9lev\xE9 \xE0 la Martinique|127|2|27.6|0.4
+20825|Igname saint martin, pulpe, cuit \xE0 la vapeur, pr\xE9lev\xE9 \xE0 la Martinique|93|2.2|18.4|0.3
+53672|Igname, crue|111|1.2|23.9|0.2
+53502|Igname, pel\xE9e, crue|111|1.5|23.7|0.2
+53503|Igname, \xE9pluch\xE9e, bouillie/cuite \xE0 l'eau|109|1.5|23.6|0.1
+39215|Ile flottante, rayon frais|131|4.6|21.4|3
+20903|Isolat de soja|402|88.3|1.8|3.4
+28800|Jambon cru|239|25.9|4.3|13.2
+28801|Jambon cru fum\xE9|246|24.2|1|16.1
+28804|Jambon cru fum\xE9, all\xE9g\xE9 en mati\xE8re grasse|142|27.7|0.1|3.4
+28910|Jambon cuit, choix|125|19.5|1.7|4.5
+28912|Jambon cuit, choix, avec couenne|137|19.4|0.6|6.3
+28913|Jambon cuit, choix, d\xE9couenn\xE9 d\xE9graiss\xE9|115|19.6|1.9|3.2
+28925|Jambon cuit, de Paris, d\xE9couenn\xE9 d\xE9graiss\xE9|115|20|1.1|3.4
+28803|Jambon cuit, fum\xE9|135|20|0.8|5.8
+28900|Jambon cuit, sup\xE9rieur|113|21|0.8|2.8
+28901|Jambon cuit, sup\xE9rieur, avec couenne|118|20.4|0.9|3.6
+28902|Jambon cuit, sup\xE9rieur, d\xE9couenn\xE9|117|20.5|0.8|3.5
+28906|Jambon cuit, sup\xE9rieur, d\xE9couenn\xE9 d\xE9graiss\xE9|115|20.3|0.1|3.7
+28907|Jambon cuit, sup\xE9rieur, d\xE9graiss\xE9 d\xE9couenne, \xE0 teneur r\xE9duite en sel|121|20.8|0.7|3.8
+28811|Jambon de Bayonne|243|28|4.5|12.6
+28964|Jambon de dinde ou blanc de dinde en tranche|99|20.9|0|1.7
+28700|Jambon de porc \xE0 cuire ou jambon \xE0 r\xF4tir/cuire au four|163|18.8|1.8|9
+28963|Jambon de poulet ou blanc de poulet en tranche|105|20.7|1.4|1.8
+28965|Jambon de volaille ou blanc de volaille, \xE0 teneur r\xE9duite en sel, en tranche|108|21.3|1.6|1.6
+8395|Jambon en cro\xFBte|236|14.4|17.8|11.8
+8429|Jambon persill\xE9 en gel\xE9e|151|19|0.5|7.9
+28812|Jambon sec|230|28.7|0.5|12.6
+28845|Jambon sec Serrano|235|30.4|0.8|12.3
+28844|Jambon sec de Parme|248|27.2|0.3|15.4
+28905|Jambon \xE0 l'os brais\xE9|198|21.6|0.3|12.3
+28960|Jambonneau, cuit|157|20|5.4|6
+26240|Jo\xEBls (petits poissons entiers) pour friture, crus|89|17.5|0|2.1
+20265|Julienne ou brunoise de l\xE9gumes, surgel\xE9e, crue|28|1.2|4.1|0.2
+26130|Julienne ou lingue, crue|81|19.2|0|0.4
+26234|Julienne ou lingue, cuite|98|24.5|0|0
+2073|Jus d'ananas, pur jus|53|0.4|12.1|0.1
+2000|Jus d'ananas, \xE0 base de concentr\xE9|52|0.4|11.9|0.1
+2377|Jus d'orange sanguine, pur jus|46|0.6|10.2|0.1
+2013|Jus d'orange, frais|45|0.7|9.2|0.2
+2070|Jus d'orange, pur jus|45|0.6|9.6|0.1
+2012|Jus d'orange, \xE0 base de concentr\xE9|46|0.6|9.6|0.1
+2006|Jus de carotte, pur jus|29|0.4|6.5|0.1
+2040|Jus de cerise des Antilles ou d'ac\xE9rola, frais|23|0.4|4.5|0.3
+2030|Jus de citron vert, frais|10|0.4|1.7|0.1
+2031|Jus de citron vert, pur jus|26|0.2|1.7|0.2
+2007|Jus de citron, fait maison|29|0.3|2.5|0.2
+2028|Jus de citron, pur jus|29|0.4|6.1|0.3
+2034|Jus de cl\xE9mentine ou mandarine, pur jus|47|0.7|10.4|0.1
+2024|Jus de fruit de la passion ou maracudja, frais|62|0.7|14.3|0.2
+2052|Jus de fruit(s) et de l\xE9gume(s), pur jus|43|0.8|9.5|0
+2004|Jus de fruits (aliment moyen)|47|0.5|10.2|0.1
+2072|Jus de fruits, pur jus (aliment moyen)|47|0.5|10.2|0.1
+2077|Jus de fruits, \xE0 base de concentr\xE9 (aliment moyen)|48|0.6|10.4|0.1
+2039|Jus de grenade, frais|47|0.2|11.6|0
+2017|Jus de grenade, pur jus|54|0.1|12.7|0.3
+2075|Jus de l\xE9gumes, pur jus (aliment moyen)|24|0.7|4.7|0.1
+13417|Jus de mandarine commune, pur jus filtr\xE9, pr\xE9lev\xE9e \xE0 la Martinique|42|0.6|8.6|0.6
+13418|Jus de mandarine macaque, pur jus filtr\xE9, pr\xE9lev\xE9e \xE0 la Martinique|46|0.6|10.8|0
+2023|Jus de mangue, frais|39|0.2|9.5|0
+2027|Jus de pamplemousse (pomelo), pur jus|42|0.5|8.9|0.1
+2025|Jus de pamplemousse (pom\xE9lo), frais|44|0.5|9.1|0.1
+2015|Jus de pamplemousse (pom\xE9lo), \xE0 base de concentr\xE9|41|0.5|8.4|0.1
+2074|Jus de pomme, pur jus|49|0.2|11.4|0.1
+2014|Jus de pomme, \xE0 base de concentr\xE9|48|0.2|11.3|0.1
+13421|Jus de prune de cyth\xE8re verte "g\xE9ante" (vari\xE9t\xE9 locale), fruit m\xFBr, pur jus filtr\xE9, pr\xE9lev\xE9e \xE0 la Martinique|33|0.3|7.1|0.2
+13422|Jus de prune de cyth\xE8re verte "g\xE9ante" (vari\xE9t\xE9 locale), fruit vert, pur jus filtr\xE9, pr\xE9lev\xE9e \xE0 la Martinique|32|0.4|6.5|0.3
+13423|Jus de prune de cyth\xE8re verte "naine" (vari\xE9t\xE9 hybride), fruit m\xFBr, pur jus filtr\xE9, pr\xE9lev\xE9e \xE0 la Martinique|46|0.7|10|0.2
+13424|Jus de prune de cyth\xE8re verte "naine" (vari\xE9t\xE9 hybride), fruit vert, pur jus filtr\xE9, pr\xE9lev\xE9e \xE0 la Martinique|32|0.7|6.3|0.3
+2018|Jus de pruneau|77|0.4|18.7|0
+2016|Jus de raisin, pur jus|69|0.2|16.3|0.1
+2019|Jus de raisin, \xE0 base de concentr\xE9|67|0.3|16|0.1
+2053|Jus de tomate, pur jus (aliment moyen)|22|0.9|3.7|0.1
+2026|Jus de tomate, pur jus, sal\xE9 \xE0 3 g/L|23|0.9|4.1|0.2
+2032|Jus de tomate, pur jus, sal\xE9 \xE0 6 g/L|20|0.9|3.3|0.1
+2011|Jus multifruit, base orange, multivitamin\xE9|46|0.2|11.3|0.4
+2038|Jus multifruit, base orange, standard|47|0.7|10.4|0.2
+2050|Jus multifruit, base pomme, multivitamin\xE9|42|0.3|10.1|0.1
+2048|Jus multifruit, base pomme, standard|50|0.3|12.2|0.1
+2036|Jus multifruit, base raisin, standard|55|0.5|13|0
+2002|Jus multifruit, pur jus, multivitamin\xE9|48|0.5|11.3|0.1
+2035|Jus multifruit, pur jus, standard|46|0.2|11.2|0.1
+2071|Jus multifruit, \xE0 base de concentr\xE9, multivitamin\xE9|46|0.3|10.8|0.1
+2069|Jus multifruit, \xE0 base de concentr\xE9, standard|50|0.5|11.2|0.1
+2033|Jus multifruit, \xE0 base de jus et pur\xE9e de fruits|49|0.5|11.5|0.1
+13066|Kaki, chair et peau, cru|66|0.9|14.3|0.1
+11073|Ketchup all\xE9g\xE9 en sucres, pr\xE9emball\xE9|69|1.3|13.8|0.1
+11008|Ketchup, pr\xE9emball\xE9|108|1.2|23.7|0.2
+1018|Kir (vin blanc, cr\xE8me de cassis)|75|0.2|3.3|0
+1019|Kir royal (champagne, cr\xE8me de cassis)|87|0.2|5.7|0
+13021|Kiwi, chair sans peau, avec p\xE9pins, cru|61|0.9|11|0.6
+20991|Kombu breton (Laminaria digitata), s\xE9ch\xE9 ou d\xE9shydrat\xE9|211|8.9|22.9|1
+20990|Kombu ou kombu japonais (Saccharina japonica), s\xE9ch\xE9 ou d\xE9shydrat\xE9|222|7.9|24.9|2.6
+20986|Kombu royal (Saccharina latissima), s\xE9ch\xE9 ou d\xE9shydrat\xE9|205|9.9|23.1|1.4
+18025|Kombucha, pr\xE9emball\xE9|7|0.2|1.4|0.1
+23122|Kouign Amann, artisanal|449|5.8|48.7|25.1
+23023|Kouign amann, pr\xE9emball\xE9|489|3.6|53.2|28.8
+11222|Ktipiti, tartinade de fromage frais aux poivrons rouges, pr\xE9emball\xE9|154|7.2|3.9|11.9
+18316|K\xE9fir d'eau et de fruits, pr\xE9emball\xE9|4|0.1|0.9|0.2
+19865|K\xE9fir de lait|61|3.1|4.5|3.4
+3000|Lait 1er \xE2ge, poudre soluble (pr\xE9paration pour nourrissons)|496|10.7|55|25.3
+19013|Lait 1er \xE2ge, pr\xEAt \xE0 consommer (pr\xE9paration pour nourrissons)|71|1.2|8|3.8
+3002|Lait 2e \xE2ge, poudre soluble (pr\xE9paration de suite)|484|11.4|56.3|23.2
+19014|Lait 2e \xE2ge, pr\xEAt \xE0 consommer (pr\xE9paration de suite)|65|1.2|8.2|2.9
+19026|Lait concentr\xE9 sans sucres ajout\xE9s, entier|119|6.3|9.9|5.9
+19027|Lait concentr\xE9 sucr\xE9, entier|327|7.5|56.5|7.9
+19250|Lait de brebis, entier|103|5.6|4.5|7
+19201|Lait de ch\xE8vre, demi-\xE9cr\xE9m\xE9, UHT|46|3.7|4.1|1.6
+19200|Lait de ch\xE8vre, entier, UHT|65|2.9|4.2|4
+19202|Lait de ch\xE8vre, entier, cru|57|3.1|4|3.2
+18041|Lait de coco|199|1.9|4.3|19.2
+19012|Lait de croissance infantile, liquide (aliment lact\xE9 destin\xE9 aux enfants en bas \xE2ge)|61|1.2|7.8|2.7
+19000|Lait de grand m\xE9lange, en vrac|64|3.2|4.7|3.7
+19225|Lait de jument, entier|50|2.4|6.2|1.7
+39400|Lait de poule, sans alcool|88|4.5|8.1|4.2
+19033|Lait demi-\xE9cr\xE9m\xE9 (aliment moyen)|48|3.4|5|1.6
+19060|Lait demi-\xE9cr\xE9m\xE9 (ou \xE0 teneur en mati\xE8re grasse l\xE9g\xE8rement inf\xE9rieure), UHT, \xE0 teneur r\xE9duite en lactose|44|3.4|4.7|1.3
+19041|Lait demi-\xE9cr\xE9m\xE9, UHT|48|3.4|5|1.6
+19037|Lait demi-\xE9cr\xE9m\xE9, UHT, enrichi en vitamine D|47|3.3|4.8|1.5
+19042|Lait demi-\xE9cr\xE9m\xE9, pasteuris\xE9|46|3.1|4.9|1.5
+19678|Lait empr\xE9sur\xE9 aromatis\xE9, rayon frais|111|4.5|16|3
+19044|Lait en poudre, demi-\xE9cr\xE9m\xE9|459|30.8|43.4|17.5
+19021|Lait en poudre, entier|508|26|42|26.2
+19054|Lait en poudre, \xE9cr\xE9m\xE9|361|34.6|54|0.7
+19016|Lait entier (aliment moyen)|64|3.4|4.8|3.5
+19023|Lait entier, UHT|65|3.4|4.8|3.5
+19024|Lait entier, pasteuris\xE9|62|3.2|4.8|3.3
+19508|Lait ferment\xE9 ou yaourt \xE0 boire, aromatis\xE9, sucr\xE9|66|3.1|10.7|0.9
+19534|Lait ferment\xE9 ou yaourt \xE0 boire, aromatis\xE9, sucr\xE9, enrichi en vitamine D|73|2.9|12.3|1.4
+19535|Lait ferment\xE9 ou yaourt \xE0 boire, aux fruits, sucr\xE9|85|2.9|11.9|2.5
+19536|Lait ferment\xE9 ou yaourt \xE0 boire, aux fruits, sucr\xE9, enrichi en vitamine D|74|2.8|12.4|1.4
+19539|Lait ferment\xE9 type yaourt au bifidus, aromatis\xE9, sucr\xE9|86|3.8|10.8|2.8
+19541|Lait ferment\xE9 type yaourt au bifidus, aux fruits, 0% MG, avec \xE9dulcorants|48|4.6|6.7|0.1
+19542|Lait ferment\xE9 type yaourt au bifidus, aux fruits, sucr\xE9|88|3.7|10.8|2.8
+19546|Lait ferment\xE9 type yaourt au bifidus, nature|92|6.2|10.8|2.4
+19544|Lait ferment\xE9 type yaourt au bifidus, nature, 0% MG|43|4.3|5.8|0.3
+19543|Lait ferment\xE9 type yaourt aux esters de st\xE9rol, aux fruits, 0% MG, avec \xE9dulcorants|47|3.8|6.6|0.5
+19805|Lait ferment\xE9 \xE0 boire ou lait ribot, nature, au lait entier|53|3.3|2|3.2
+19801|Lait ferment\xE9 \xE0 boire ou lait ribot, nature, maigre|36|3.3|3.9|0.5
+19500|Lait ferment\xE9 \xE0 boire, aromatis\xE9, avec \xE9dulcorants, all\xE9g\xE9 en sucres, 0% MG, au L Casei|28|2.8|3.6|0.1
+19516|Lait ferment\xE9 \xE0 boire, aromatis\xE9, sucr\xE9, au L Casei|70|3|10.8|1.6
+19551|Lait ferment\xE9 \xE0 boire, aromatis\xE9, sucr\xE9, enrichi en vitamine D, au L Casei|73|2.8|12.1|1.5
+19538|Lait ferment\xE9 \xE0 boire, nature, sucr\xE9, au L Casei|70|3|10.8|1.6
+19679|Lait g\xE9lifi\xE9 aromatis\xE9, napp\xE9 caramel, rayon frais|91|2.5|16.8|1.1
+19680|Lait g\xE9lifi\xE9 aromatis\xE9, rayon frais|124|3.3|19.5|3.5
+19038|Lait \xE0 1,2% MG, UHT, enrichi en vitamines|44|3.3|4.8|1.2
+19050|Lait \xE9cr\xE9m\xE9, UHT|34|3.5|5|0
+19051|Lait \xE9cr\xE9m\xE9, pasteuris\xE9|33|3.3|4.7|0.1
+19039|Lait, sans pr\xE9cision sur la teneur en mati\xE8re grasse, UHT (aliment moyen)|48|3.4|5|1.6
+20985|Laitue de mer (Ulva sp.), s\xE9ch\xE9e ou d\xE9shydrat\xE9e|203|15.7|13.8|1.9
+20200|Laitue iceberg, crue|17|0.9|2.5|0.1
+20171|Laitue romaine, crue|17|1.2|1.4|0.3
+20031|Laitue, crue|15|1.4|1.2|0.2
+10022|Langouste, bouillie/cuite \xE0 l'eau|106|21.8|1.3|1.5
+10015|Langouste, crue|87|17.7|1.1|1.3
+10044|Langoustine, bouillie/cuite \xE0 l'eau|93|20.9|0|1
+10024|Langoustine, crue|90|19.1|1.5|0.8
+10012|Langoustine, pan\xE9e, frite|282|10.9|29|13.6
+12040|Langres|286|16.4|1.1|23.8
+25201|Langue de boeuf sauce mad\xE8re, pr\xE9emball\xE9e|180|9.5|4.5|13.5
+40207|Langue, agneau, crue|167|15.4|1.8|10.9
+40202|Langue, boeuf, crue|195|16.8|0.8|13.8
+40203|Langue, boeuf, cuite|236|23.7|0.2|15.6
+40205|Langue, porc, crue|222|16.3|0.5|17.2
+40204|Langue, veau, crue|181|16.9|0.8|12.2
+40201|Langue, veau, cuite|237|21|0|17
+34003|Lapin de garenne, viande crue|108|21.8|0|2.3
+34004|Lapin de garenne, viande cuite|164|33|0|3.5
+25063|Lapin \xE0 la moutarde, pr\xE9emball\xE9|108|14.9|0.5|5
+34000|Lapin, viande brais\xE9e|197|30.4|0|8.4
+34001|Lapin, viande crue|188|20.4|0.6|11.6
+34002|Lapin, viande cuite|167|20.5|0.5|9.2
+16530|Lard gras, cru|810|2.9|0|88.7
+28720|Lardon fum\xE9, cru|272|16.7|0.3|22.6
+28725|Lardon fum\xE9, cuit|277|14.7|4.8|22.1
+28501|Lardon nature, cru|269|16.6|1|22.1
+28504|Lardon nature, cuit|324|23.8|2|24.5
+28723|Lardon, cru, \xE0 teneur r\xE9duite en sel|246|17.9|0.8|19
+25081|Lasagnes ou canellonis \xE0 la viande (bolognaise), pr\xE9emball\xE9s|134|6.3|13.5|5.7
+25635|Lasagnes ou cannellonis au fromage et aux \xE9pinards, pr\xE9emball\xE9s|133|6.1|11.4|6.6
+25139|Lasagnes ou cannellonis au poisson, pr\xE9emball\xE9es|148|7.3|13|7.1
+25219|Lasagnes ou cannellonis aux l\xE9gumes et au fromage de ch\xE8vre, pr\xE9emball\xE9s, cuits|179|7|14|10.2
+25131|Lasagnes ou cannellonis aux l\xE9gumes, pr\xE9emball\xE9es, cuits|120|4.4|10.1|5.9
+11053|Laurier, feuille|353|7.6|48.6|8.4
+20588|Lentille blonde, bouillie/cuite \xE0 l'eau|122|9.7|16.3|0.7
+20586|Lentille blonde, s\xE8che|339|26.1|48.3|1.9
+20589|Lentille corail, bouillie/cuite \xE0 l'eau|123|10.6|15|0.5
+20535|Lentille corail, s\xE8che|328|27.7|44.9|0.8
+20587|Lentille verte, bouillie/cuite \xE0 l'eau|125|10.1|16.2|0.6
+20585|Lentille verte, s\xE8che|327|25.1|44.5|1.8
+20360|Lentille, bouillie/cuite \xE0 l'eau (aliment moyen)|125|10.1|16.2|0.6
+20510|Lentille, cuisin\xE9e, appertis\xE9e, \xE9goutt\xE9e|90|6.8|12.3|0.6
+20359|Lentille, s\xE8che (aliment moyen)|327|25.1|44.5|1.8
+11046|Levure chimique ou poudre \xE0 lever|108|0.1|26.9|0
+11009|Levure de bi\xE8re en paillettes|334|40.4|21.8|4.5
+11045|Levure de boulanger d\xE9shydrat\xE9e|341|42.7|14.3|6.6
+11010|Levure de boulanger fra\xEEche|115|8.5|11.9|1.9
+20996|Lichen de mer ou pioca ou go\xE9mon rouge (Chondrus crispus), s\xE9ch\xE9 ou d\xE9shydrat\xE9|215|16.7|15|1.9
+26129|Lieu jaune ou colin, cru|76|17.7|0|0.5
+26192|Lieu jaune ou colin, cuit|98|24.4|0|0.2
+26134|Lieu noir, cru|82|18.8|0|0.8
+26015|Lieu noir, cuit|100|23.1|0.5|0.8
+26047|Lieu noir, surgel\xE9, cru|82|19.8|0|0.4
+26006|Lieu ou colin d'Alaska, cru|73|16.3|0.5|0.6
+26152|Lieu ou colin d'Alaska, fum\xE9|81|18.3|0|0.9
+26057|Limande, crue|81|18.3|0|0.8
+26135|Limande-sole, crue|81|17|0|1.4
+26017|Limande-sole, cuite \xE0 la vapeur|98|17.4|1.9|2.3
+26016|Limande-sole, pan\xE9e, frite|206|16.7|11.9|10.2
+18327|Limonade, sans pr\xE9cision sur la teneur en sucres et \xE9dulcorants (aliment moyen)|28|0|7.1|0
+18035|Limonade, sans sucres ajout\xE9s, avec \xE9dulcorants|0|0|0.1|0
+18010|Limonade, sucr\xE9e|33|0|8.2|0
+18016|Limonade, sucr\xE9e, avec \xE9dulcorants|8|0|2|0
+15052|Lin, brun, graine|533|21.3|3.6|42.2
+15034|Lin, graine|528|22.4|6.5|40.3
+26194|Lingue bleue, crue|80|18.9|0|0.4
+1003|Liqueur|225|0.1|25.4|0.2
+13724|Litchi, chair sans peau, sans noyau, au sirop l\xE9ger, appertis\xE9, \xE9goutt\xE9|63|0.6|14.3|0.2
+13023|Litchi, chair sans peau, sans noyau, cru|78|1.1|16.1|0.2
+12037|Livarot|301|24.1|0|22.6
+14004|Li\xE8vre, viande crue|111|21.6|0|2.7
+39220|Li\xE9geois aux fruits, rayon frais|145|1.1|17.7|7.3
+19681|Li\xE9geois ou viennois (chocolat, caf\xE9, caramel ou vanille), rayon frais|139|3|16.1|6.5
+26168|Lompe, crue|168|10|0|14.2
+27023|Lotte de rivi\xE8re, crue|77|17.8|0|0.7
+26018|Lotte ou baudroie, crue|67|15.1|0|0.7
+26081|Lotte ou baudroie, grill\xE9e/po\xEAl\xE9e|98|23|0|0.7
+26075|Loup de l'Atlantique, cru|90|16.6|0|2.6
+26172|Loup tachet\xE9, cru|108|16.3|0|4.8
+20534|Lupin, graine, sec|356|36.2|21.5|9.7
+15032|Luzerne, graine|426|35|39.3|12.6
+42200|L\xE9cithine de soja|779|0|8|83
+20499|L\xE9gume cuit (aliment moyen)|29|1.7|3.7|0.3
+20700|L\xE9gume sec, cuit (aliment moyen)|113|8.2|13.8|0.8
+20258|L\xE9gumes (3-4 sortes en m\xE9lange), pur\xE9e|61|1.9|4.2|3.4
+25511|L\xE9gumes farcis (sauf tomate)|92|4.7|3.6|6.2
+20497|L\xE9gumes pour couscous, cuits|30|1.6|3.9|0.4
+20496|L\xE9gumes pour couscous, surgel\xE9s, crus|44|1.9|6.5|0.6
+20263|L\xE9gumes pour potages, surgel\xE9s, crus|34|1.3|5.8|0
+20266|L\xE9gumes pour ratatouille, surgel\xE9s|21|1|3.2|0.1
+20101|L\xE9gumes, m\xE9lange surgel\xE9, crus|65|2.3|5.7|2.6
+23024|Macaron moelleux fourr\xE9 \xE0 la confiture ou \xE0 la cr\xE8me|448|11|56.5|19
+23027|Macaron sec|436|6.9|77.7|10.2
+25626|Mac\xE9doine de l\xE9gumes en salade, avec sauce, pr\xE9emball\xE9e|129|2.5|3.5|10.7
+20051|Mac\xE9doine de l\xE9gumes, appertis\xE9e, \xE9goutt\xE9e|40|2.3|5.6|0.3
+20271|Mac\xE9doine de l\xE9gumes, pr\xE9cuite, \xE0 finir de cuire, surgel\xE9e|62|4|7.5|0.5
+13705|Mac\xE9doine ou cocktail ou salade de fruits, au sirop (sans pr\xE9cision sur l\xE9ger ou classique), appertis\xE9, \xE9goutt\xE9e (aliment moyen)|65|0.2|15.2|0.2
+13709|Mac\xE9doine ou cocktail ou salade de fruits, au sirop l\xE9ger, appertis\xE9, non \xE9goutt\xE9|60|0.2|14|0.1
+13708|Mac\xE9doine ou cocktail ou salade de fruits, au sirop l\xE9ger, appertis\xE9, \xE9goutt\xE9|59|0.2|13.7|0.2
+13707|Mac\xE9doine ou cocktail ou salade de fruits, au sirop, appertis\xE9, non \xE9goutt\xE9|75|0.2|17.8|0.2
+13706|Mac\xE9doine ou cocktail ou salade de fruits, au sirop, appertis\xE9, \xE9goutt\xE9|71|0.2|16.8|0.2
+24631|Madeleine au chocolat (nappage, p\xE9pites ou fourrage\u2026), pr\xE9emball\xE9e|447|5.5|53.7|22.7
+24632|Madeleine ordinaire, pr\xE9emball\xE9e|441|5.5|55.3|21.6
+24630|Madeleine, pur beurre, pr\xE9emball\xE9e|453|5.9|52.4|24.1
+25991|Mahi-mahi, chair, cru|85|18.5|1.1|0.7
+25990|Mahi-mahi, chair, cuit|109|23.7|1.5|0.9
+13200|Mangue Jos\xE9, chair sans peau, sans noyau, crue, pr\xE9lev\xE9e \xE0 La R\xE9union (Mangifera indica L.)|89|0.8|19.3|0.5
+13025|Mangue, chair sans peau, sans noyau, crue|71|0.6|14.3|0.2
+54031|Manioc, racine crue|157|1.4|36.3|0.3
+54034|Manioc, racine cuite|135|0.7|32.8|0
+26102|Maquereau espagnol ou maquereau blanc ou billard, cru|135|22.1|0|5.2
+26051|Maquereau, cru|198|18.1|0.9|13.5
+26123|Maquereau, filet (grill\xE9 ou non), au naturel, appertis\xE9, \xE9goutt\xE9|221|18.8|0|16.2
+26097|Maquereau, filet au vin blanc, appertis\xE9, \xE9goutt\xE9|202|17.8|1|14.1
+25994|Maquereau, filet grill\xE9, appertis\xE9, en sauce, \xE9goutt\xE9|259|18.8|1|19.7
+26096|Maquereau, filet sauce moutarde, appertis\xE9, \xE9goutt\xE9|218|20.8|1.5|14.2
+26086|Maquereau, filet sauce tomate, appertis\xE9, \xE9goutt\xE9|240|17.7|5.5|16.3
+26020|Maquereau, frit|186|23.6|0|10.2
+26087|Maquereau, fum\xE9|289|19.8|0.9|22.9
+26019|Maquereau, r\xF4ti/cuit au four|228|21.5|0|15.8
+11034|Marjolaine, s\xE9ch\xE9e|276|12.7|20.3|7
+31039|Marmelade d'orange ou confiture d'orange (extra ou classique)|245|0.2|59.3|0.4
+12030|Maroilles, fermier|349|20.8|0|29.5
+12029|Maroilles, laitier|338|21.8|0|27.8
+12036|Maroilles, sans pr\xE9cision|325|21.5|0|26.4
+31023|Marron glac\xE9|320|0.9|77.5|0.5
+1015|Marsala|211|0.1|27.9|0
+1016|Marsala aux oeufs|153|0|12.4|0
+19584|Mascarpone|369|5.9|3.1|37
+16713|Mati\xE8re grasse laiti\xE8re \xE0 15-25% MG, l\xE9g\xE8re, "\xE0 tartiner", doux, enrichie en vitamine(s)|197|0.2|6.2|19.1
+16080|Mati\xE8re grasse ou graisse v\xE9g\xE9tale solide (type margarine) pour friture ou graisse \xE0 frire|898|0.2|0|99.8
+16598|Mati\xE8re grasse tartinable \xE0 teneur en MG <= 41%, demi-sel, aux st\xE9rols v\xE9g\xE9taux|321|0.2|1.4|35
+16600|Mati\xE8re grasse tartinable \xE0 teneur en MG <= 41%, demi-sel, standard|356|0.8|2.8|38
+16599|Mati\xE8re grasse tartinable \xE0 teneur en MG <= 41%, doux, riche en om\xE9ga 3|308|0|0.4|34
+16592|Mati\xE8re grasse tartinable \xE0 teneur en MG <= 41%, doux, standard|366|1.4|2.9|38.6
+16597|Mati\xE8re grasse tartinable \xE0 teneur en MG > 41% et <= 62%, demi-sel, riche en om\xE9ga 3|506|0|0|56.3
+16594|Mati\xE8re grasse tartinable \xE0 teneur en MG > 41% et <= 62%, demi-sel, standard|516|0|0.3|57.3
+16595|Mati\xE8re grasse tartinable \xE0 teneur en MG > 41% et <= 62%, doux, aux st\xE9rols v\xE9g\xE9taux|547|0.2|0|60.8
+16596|Mati\xE8re grasse tartinable \xE0 teneur en MG > 41% et <= 62%, doux, riche en om\xE9ga 3|508|0.1|0.1|56.4
+16591|Mati\xE8re grasse tartinable \xE0 teneur en MG > 41% et <= 62%, doux, standard|540|0.2|0.1|60
+16593|Mati\xE8re grasse tartinable \xE0 teneur en MG > 62%, demi-sel, standard|630|0.2|0.2|70
+16589|Mati\xE8re grasse tartinable \xE0 teneur en MG > 62%, doux, riche en om\xE9ga 3|616|0|0|67.7
+16590|Mati\xE8re grasse tartinable \xE0 teneur en MG > 62%, doux, standard|650|0|0.1|72.1
+16602|Mati\xE8re grasse tartinable, sans pr\xE9cision sur la teneur en mati\xE8re grasse, demi-sel, standard (aliment moyen)|502|0.1|0.7|55.5
+16603|Mati\xE8re grasse tartinable, sans pr\xE9cision sur la teneur en mati\xE8re grasse, doux, riche en om\xE9ga 3 (aliment moyen)|501|0.1|0.1|55.6
+16601|Mati\xE8re grasse tartinable, sans pr\xE9cision sur la teneur en mati\xE8re grasse, doux, standard (aliment moyen)|557|0.3|0.4|61.7
+11054|Mayonnaise (70% MG min.), pr\xE9emball\xE9e|692|1.3|3.4|74.5
+11079|Mayonnaise \xE0 teneur r\xE9duite en mati\xE8re grasse ou mayonnaise all\xE9g\xE9e, pr\xE9emball\xE9e|297|1.1|8.8|28.5
+20066|Ma\xEFs doux, appertis\xE9, \xE9goutt\xE9|105|2.7|18.3|1.7
+20049|Ma\xEFs doux, en \xE9pis, cuit|106|3.4|18.6|1.5
+20108|Ma\xEFs doux, en \xE9pis, surgel\xE9, cru|97|3.4|17|1.2
+20233|Ma\xEFs doux, surgel\xE9, cru|105|3.3|19.8|0.8
+13026|Melon cantaloup (par ex.: Charentais), chair sans peau, sans p\xE9pins, cru|60|1.1|14.8|0.2
+13742|Melon miel ou melon honeydew, chair sans peau, sans p\xE9pins, cru|22|0.5|4.3|0.1
+51500|Meloukhia, feuilles de cor\xE8te s\xE9ch\xE9es, en poudre|239|23|12.7|1.8
+25175|Meloukhia, plat \xE0 base de boeuf et cor\xE8te, fait maison|189|10.6|1.2|14.7
+51502|Meloukhia, sauce, artisanale|215|1.1|1.4|21
+11027|Menthe, fra\xEEche|58|3.5|5.3|0.8
+11029|Menthe, s\xE9ch\xE9e|283|19.9|22.2|6
+30150|Merguez crue|301|13.8|1.1|26.8
+30156|Merguez, boeuf et mouton, crue|315|14|2.8|27.6
+30155|Merguez, boeuf et mouton, cuite|283|19.8|1.8|21.8
+24520|Meringue|396|4.8|93.2|0.5
+26095|Merlan, cru|79|18.8|0|0.5
+26022|Merlan, cuit \xE0 la vapeur|98|23|0|0.7
+26021|Merlan, frit|127|23.1|0.6|3.6
+26124|Merlan, pan\xE9|190|12.6|13|9.6
+26233|Merlu blanc du Cap, surgel\xE9, cru|78|16.1|0|1.5
+26044|Merlu, cru|83|17.6|0|1.4
+26120|Merlu, cuit \xE0 l'\xE9touff\xE9e|112|21.2|0|3
+26048|Merlu, filet, surgel\xE9, cru|89|15.1|1.7|2.4
+20272|Mesclun ou salade, m\xE9lange de jeunes pousses|22|2|2.5|0
+31008|Miel|331|0.7|82.1|0
+9330|Mil complet, cru|360|11.8|64.3|4.2
+9331|Mil, cuit, sans sel ajout\xE9|116|3.8|22.4|1
+39001|Milkshake, de restauration rapide|126|3.3|17.4|4.7
+24666|Mille-feuille|292|3.9|43.7|11.3
+12737|Mimolette demi-vieille (6 mois d'affinage minimum)|371|30|0.8|27.5
+12742|Mimolette extra-vieille (18 mois d'affinage minimum)|402|33|1|29.5
+12735|Mimolette jeune (moins de 6 mois d'affinage)|331|28.3|0|24.2
+12738|Mimolette vieille (12 mois d'affinage minimum)|397|33.3|0|28.8
+12740|Mimolette, sans pr\xE9cision|319|25.3|0|24.2
+20916|Miso|188|12.8|18.1|6
+12051|Mont d'or ou vacherin du Haut-Doubs (produit en France) ou vacherin-Mont d'Or (produit en Suisse)|293|17.5|0.5|24.6
+12743|Morbier|355|22.4|0|29.2
+30789|Mortadelle|310|15.2|0.7|27.4
+30797|Mortadelle pistach\xE9e pur porc|317|14.4|0.4|28.2
+30791|Mortadelle, porc et boeuf|304|16.4|2.5|25.4
+30790|Mortadelle, pur porc|310|14.8|4.5|25.8
+26024|Morue, sal\xE9e, bouillie/cuite \xE0 l'eau|113|26|0|1
+26098|Morue, sal\xE9e, s\xE8che|210|47.6|1.1|1.7
+10014|Moule commune, crue|72|11.2|2.7|1.8
+10026|Moule de M\xE9diterran\xE9e, crue|69|10.7|2.8|1.7
+10013|Moule, bouillie/cuite \xE0 l'eau|108|17.2|5.1|2.1
+10083|Moules farcies (mati\xE8re grasse, persillade\u2026), pr\xE9emball\xE9es, crues|283|9.6|4.2|24.8
+10082|Moules marini\xE8res (oignons et vin blanc), pr\xE9emball\xE9es|92|10.3|7.4|2.2
+10081|Moules \xE0 la sauce catalane ou escab\xE8che (tomate), appertis\xE9e, \xE9goutt\xE9e|75|9.6|4.9|1.6
+10028|Moules, au naturel, appertis\xE9es, \xE9goutt\xE9es|98|16.1|2.6|2.1
+25123|Moussaka, pr\xE9emball\xE9e|147|5.8|5.2|10.8
+39206|Mousse au chocolat (base laiti\xE8re), rayon frais|155|5|20.3|5.5
+39253|Mousse au chocolat ou caf\xE9, sur ganache, rayon frais|360|4.5|17.5|29.7
+39210|Mousse au chocolat traditionnelle, rayon frais|319|7.2|23.8|21.1
+39248|Mousse au chocolat v\xE9g\xE9tale, rayon frais|262|6.7|24.3|14
+39249|Mousse aux fruits, au fromage frais, 0% MG, sucr\xE9e, avec \xE9dulcorants, enrichie en calcium, rayon frais|52|6.1|5.5|0.1
+39250|Mousse aux fruits, au fromage frais, sucr\xE9e, rayon frais|144|4.9|14.4|7.4
+8315|Mousse de canard|394|10.1|7.1|36.1
+8313|Mousse de foie de porc|286|12|3.4|24.9
+8312|Mousse de foie de porc sup\xE9rieure ou cr\xE8me de foie|324|11.1|10.9|26.1
+19665|Mousse de fromage blanc sur lit de fruits, 0% MG, avec \xE9dulcorants, enrichie en calcium et vitamine D|56|6.3|6|0.5
+39235|Mousse li\xE9geoise (chocolat, caf\xE9, caramel ou vanille), rayon frais|177|3.7|19.2|9.3
+19852|Mousse \xE0 la cr\xE8me de marrons, rayon frais|207|2.1|34.4|6.5
+11013|Moutarde|151|6.9|4.3|11.2
+11021|Moutarde \xE0 l'ancienne|142|6.6|2.2|9.9
+21006|Mouton, gigot cru|225|18|0|17
+21004|Mouton, pied cru|204|18.1|0|14.6
+21005|Mouton, t\xEAte crue|204|18.1|0|14.6
+21001|Mouton, viande crue|137|20.6|0|6.1
+21003|Mouton, \xE9paule crue|228|17.3|0.1|17.6
+19591|Mozzarella au lait de bufflonne ou buflesse ("di bufala")|260|14.3|0.2|22.3
+19590|Mozzarella au lait de vache|227|16.1|0.7|17.7
+32004|Muesli (aliment moyen)|433|8.9|63.4|14.3
+32112|Muesli croustillant au chocolat, enrichi en vitamines et min\xE9raux|469|8|61.9|19.7
+32109|Muesli croustillant au chocolat, non enrichi en vitamines et min\xE9raux|446|9.2|64.7|15.1
+32144|Muesli croustillant aux fruits \xE0 coque et/ou graines uniquement, enrichi en vitamines et min\xE9raux|433|9.8|63.3|13.8
+32145|Muesli croustillant aux fruits \xE0 coque et/ou graines uniquement, non enrichi en vitamines et min\xE9raux|450|10|61.2|16.5
+32111|Muesli croustillant aux fruits, avec ou sans fruits \xE0 coque et/ou graines, enrichi en vitamines et min\xE9raux|464|8.4|60.4|19.4
+32108|Muesli croustillant aux fruits, avec ou sans fruits \xE0 coque et/ou graines, non enrichi en vitamines et min\xE9raux|442|8.7|62.7|15.7
+32139|Muesli enrichi en vitamines et min\xE9raux (aliment moyen)|436|8.8|63.6|14.6
+32110|Muesli floconneux aux fruits, fruits \xE0 coque et/ou graines, enrichi en vitamines et min\xE9raux|378|9.5|68.9|5.3
+32138|Muesli floconneux aux fruits, fruits \xE0 coque et/ou graines, non enrichi en vitamines et min\xE9raux|371|10.6|60.9|7
+32113|Muesli floconneux aux fruits, fruits \xE0 coque et/ou graines, sans sucres ajout\xE9s, non enrichi|374|10.3|59.8|8.1
+32141|Muesli non enrichi en vitamines et min\xE9raux (aliment moyen)|409|9.6|61.8|11.6
+7256|Muffin anglais complet, petit pain sp\xE9cial, pr\xE9emball\xE9|205|11.9|31|1.7
+7257|Muffin anglais, petit pain sp\xE9cial, pr\xE9emball\xE9|228|9.9|42.5|1.1
+23952|Muffin, au chocolat, pr\xE9emball\xE9|444|5.6|52.5|23
+23951|Muffin, aux fruits (myrtilles et autres), pr\xE9emball\xE9|397|4.8|49.1|19.9
+26091|Mulet, cru|118|20.1|1.4|3.6
+26026|Mulet, r\xF4ti/cuit au four|143|24.8|0|4.9
+12039|Munster|324|20|0.7|26.8
+8450|Museau de boeuf|151|26.2|0|5.2
+13028|Myrtille, crue|58|0.9|10.6|0.3
+20099|M\xE2che, crue|15|2|0.5|0.2
+13051|M\xE9lange ap\xE9ritif de fruits exotiques, sec|389|2.2|69.5|10.5
+15048|M\xE9lange ap\xE9ritif de graines et fruits s\xE9ch\xE9s, sans sel ajout\xE9|493|9.8|51|26.3
+15049|M\xE9lange ap\xE9ritif de graines et raisins secs, sans sel ajout\xE9|541|14.8|31.8|37.2
+15059|M\xE9lange ap\xE9ritif de graines grill\xE9es, sal\xE9es|637|21.3|9.7|54.7
+15017|M\xE9lange ap\xE9ritif de graines sal\xE9es et fruits s\xE9ch\xE9s|583|19.9|23.7|44.1
+15018|M\xE9lange ap\xE9ritif de graines sal\xE9es et raisins secs|561|19.6|27.1|39.6
+9612|M\xE9lange de c\xE9r\xE9ales et l\xE9gumes secs, cru|354|15|59|4
+32041|M\xE9lange de flocons de c\xE9r\xE9ales, nature, non enrichi en vitamines et min\xE9raux|341|10.2|61.7|3.2
+12775|M\xE9lange de fromages r\xE2p\xE9s (ex : sp\xE9cial gratins, sp\xE9cial p\xE2tes, sp\xE9cial pizzas\u2026)|386|31.4|0.1|28.9
+31067|M\xE9lasse de canne|300|0|74.7|0.1
+26178|M\xE9rou, cru|85|18.6|0.7|0.9
+13029|M\xFBre (de ronce), crue|46|1.1|6.5|0.7
+25124|Navarin d'agneau aux l\xE9gumes|135|9.7|3.9|8.6
+20321|Navet, bouilli/cuit \xE0 l'eau|18|0.8|3.2|0.1
+20033|Navet, cuit|25|0.9|3.8|0.2
+20064|Navet, pel\xE9, cru|26|0.9|4.4|0.1
+20234|Navet, surgel\xE9, cru|20|1|2.8|0.2
+2043|Nectar d'abricot|59|0.2|13.7|0
+2374|Nectar d'ananas|52|0.1|13|0
+2375|Nectar d'orange|42|0.3|9.2|0.1
+2366|Nectar de banane|54|0.2|12.8|0
+2022|Nectar de fraise|48|0.3|11.3|0.1
+2365|Nectar de fruit de la passion ou maracuja|68|0.3|15.2|0.1
+2367|Nectar de goyave|48|0.1|10.9|0.2
+2370|Nectar de mangue|52|0.2|11.3|0.1
+2045|Nectar de papaye|59|0.2|13.9|0.1
+2054|Nectar de poire|62|0.2|14.8|0
+2076|Nectar de pomme|45|0.1|10.9|0.1
+2371|Nectar de p\xEAche|50|0.2|12.1|0.1
+2062|Nectar multifruit, base orange, multivitamin\xE9|43|0.4|10.3|0.1
+2063|Nectar multifruit, base orange, standard|50|0.2|11.9|0.1
+2010|Nectar multifruit, base pomme, multivitamin\xE9|36|0.1|9.1|0.1
+2009|Nectar multifruit, base pomme, standard|41|0.3|10|0.1
+2060|Nectar multifruit, multivitamin\xE9|47|0.2|11.3|0.1
+2061|Nectar multifruit, standard|50|0.3|11.5|0.1
+2064|Nectar, avec \xE9dulcorants, all\xE9g\xE9 en sucres|23|0.2|5.5|0
+13149|Nectarine ou brugnon, blanche, chair et peau, sans noyau, crue|50|0.8|11.4|0.2
+13399|Nectarine ou brugnon, chair et peau, sans noyau, crue (aliment moyen)|50|0.7|11.3|0.2
+13148|Nectarine ou brugnon, jaune, chair et peau, sans noyau, crue|50|0.7|11.3|0.2
+25583|Nem ou p\xE2t\xE9 imp\xE9rial, au porc, pr\xE9emball\xE9, cuit|237|6.9|22.6|12.7
+25582|Nem ou p\xE2t\xE9 imp\xE9rial, au poulet, pr\xE9emball\xE9, cuit|197|8.1|20.9|8.1
+25584|Nem ou p\xE2t\xE9 imp\xE9rial, aux crevettes et/ou au crabe, pr\xE9emball\xE9, cuit|213|7.4|23.7|9.2
+25674|Nem ou p\xE2t\xE9 imp\xE9rial, pr\xE9emball\xE9, cuit (aliment moyen)|216|7.5|22.4|10
+12031|Neufch\xE2tel|300|17.8|0|25.5
+15050|Noisette grill\xE9e, sal\xE9e|664|15.8|7.7|61.2
+15033|Noisette grill\xE9e, sans sel ajout\xE9|684|17|8.8|62.4
+15004|Noisette, sans sel ajout\xE9|632|17|7.2|56.9
+15055|Noix de cajou, grill\xE9e \xE0 sec, sans sel ajout\xE9|630|20.5|23.5|49
+15019|Noix de cajou, grill\xE9e, sal\xE9e|632|18|26.7|49.5
+15054|Noix de cajou, grill\xE9e, sans sel ajout\xE9|618|20.5|21.3|48.1
+15014|Noix de coco, amande immature, fra\xEEche|360|3.9|6.2|33.5
+15006|Noix de coco, chair, fra\xEEche|369|4.1|4.7|34.7
+15007|Noix de coco, chair, s\xE8che|692|8.1|7.8|66.8
+15043|Noix de macadamia, grill\xE9e, sal\xE9e|724|8.3|9.9|70.2
+15027|Noix de macadamia, sans sel ajout\xE9|757|9.3|5.2|75.8
+11048|Noix de muscade|506|6.9|27.4|36.3
+15046|Noix de p\xE9can, sal\xE9es|731|12|5|73
+15026|Noix de p\xE9can, sans sel ajout\xE9|727|10.8|4.2|72
+15008|Noix du Br\xE9sil ou noix d'Amazonie, sans sel ajout\xE9|701|16.4|4.2|67.1
+15005|Noix, cerneau, s\xE9ch\xE9e|709|15.7|6.9|67.3
+20987|Nori (Porphyra sp., Pyropia), s\xE9ch\xE9e ou d\xE9shydrat\xE9e|257|30.2|11.7|1.8
+39529|Nougat glac\xE9|249|4.4|26.4|13.4
+31127|Nougat tendre|437|7|69.3|13.9
+9085|Nouilles asiatiques cuisin\xE9es (boeuf, poulet, l\xE9gumes\u2026) non instantan\xE9es|140|5.1|18.8|4.3
+25243|Nouilles asiatiques instantan\xE9es, aromatis\xE9es, cuites|164|3.8|21.1|6.9
+25183|Nouilles aux crevettes, pr\xE9emball\xE9es, saut\xE9es/po\xEAl\xE9es|104|4.9|12.6|3.4
+25225|Nuggets ou croquette pan\xE9e de bl\xE9 (sans soja), pr\xE9emball\xE9|284|13.5|22.4|14.9
+26028|Nuggets ou croquette pan\xE9e de poisson, pr\xE9emball\xE9|255|13.2|18.4|13.7
+1033|Nuggets ou croquette pan\xE9e de poulet (contenant du soja), pr\xE9emball\xE9|220|13.4|16.7|10.3
+36027|Nuggets ou croquette pan\xE9e de poulet, pr\xE9emball\xE9|250|15.6|19.4|11.6
+25227|Nuggets ou croquette pan\xE9e de soja et bl\xE9 (convient aux v\xE9ganes ou v\xE9g\xE9taliens), pr\xE9emball\xE9|251|15.5|19.7|10.9
+25226|Nuggets ou croquette pan\xE9e de soja et bl\xE9 (ne convient pas aux v\xE9ganes ou v\xE9g\xE9taliens), pr\xE9emball\xE9|253|14.1|18.5|12.6
+25512|Nuggets ou croquette pan\xE9e de volaille, pr\xE9emball\xE9|247|13.1|18|13.2
+13564|N\xE8fle du Japon, chair et peau, sans noyau, crue|48|0.4|9.9|0.2
+22505|Oeuf au plat, sans mati\xE8re grasse|157|14.6|1.4|10.4
+22502|Oeuf brouill\xE9, avec mati\xE8re grasse|167|11.9|0.4|13
+22000|Oeuf cru|140|12.8|0.1|9.8
+22070|Oeuf d'oie, cru|180|13.9|1.4|13.3
+22050|Oeuf de caille, cru|154|13.1|0.4|11.1
+22060|Oeuf de cane, cru|181|12.8|1.4|13.8
+22080|Oeuf de dinde, cru|166|13.7|1.1|11.9
+22010|Oeuf dur|134|13.5|0.5|8.6
+22011|Oeuf poch\xE9|139|12.5|0.9|9.5
+22014|Oeuf \xE0 la coque|142|12.2|1.1|9.8
+22001|Oeuf, blanc (blanc d'oeuf), cru|48|10.9|0.7|0.2
+22008|Oeuf, blanc (blanc d'oeuf), cuit|47|10.3|1.1|0.2
+22004|Oeuf, blanc (blanc d'oeuf), en poudre|356|81.1|7.8|0
+22013|Oeuf, en poudre|587|48.4|1.5|43
+22002|Oeuf, jaune (jaune d'oeuf), cru|307|15.5|1.1|26.7
+22009|Oeuf, jaune (jaune d'oeuf), cuit|340|16|1.3|30.1
+22003|Oeuf, jaune (jaune d'oeuf), en poudre|667|33.7|2.1|58.1
+19684|Oeufs au lait, rayon frais|124|4.9|14.7|5.1
+26056|Oeufs de cabillaud, fum\xE9s, semi-conserve|154|29|0.1|4.2
+26004|Oeufs de lompe ou oeufs de lump, semi-conserve|78|10.4|1|3.5
+26275|Oeufs de saumon du Pacifique, semi-conserve|240|30.8|5.2|10.5
+26151|Oeufs de truite, semi-conserve|209|26.3|4|9.5
+36500|Oie, viande crue|155|22.8|0|7.1
+36501|Oie, viande et peau crues|366|15.9|0|33.6
+36503|Oie, viande et peau r\xF4ties/cuites au four|298|25.2|0|21.9
+36502|Oie, viande r\xF4tie/cuite au four|230|29|0|12.7
+20322|Oignon blanc ou jaune, saut\xE9/po\xEAl\xE9 sans mati\xE8re grasse|39|1.6|6.7|0.1
+20239|Oignon jaune, cru|36|1.2|6.4|0.2
+20323|Oignon nouveau ou oignon frais ou c\xE9bette, saut\xE9/po\xEAl\xE9 sans mati\xE8re grasse|28|1.1|3.6|0.3
+20238|Oignon rouge, cru|35|1.3|5.6|0.4
+20324|Oignon rouge, saut\xE9/po\xEAl\xE9|42|1.7|7.5|0.1
+20034|Oignon, cru|39|1.1|6.2|0.6
+20035|Oignon, cuit|35|1.3|6.2|0.2
+20235|Oignon, surgel\xE9, cru|30|0.9|5.2|0.1
+20180|Oignon, s\xE9ch\xE9|355|8.9|74.1|0.5
+13184|Olive (aliment moyen)|165|1.3|0.7|16.6
+13186|Olive noire (aliment moyen)|182|1.4|0.3|18
+13032|Olive noire, en saumure, \xE9goutt\xE9e|173|1.4|0.1|17.2
+13131|Olive noire, \xE0 l'huile (\xE0 la grecque)|349|2.2|4.3|33.3
+13033|Olive verte, en saumure, \xE9goutt\xE9e|164|1.1|0.6|16.6
+13147|Olives vertes, fourr\xE9es ou farcies (anchois, poivrons, etc.)|156|2.1|1.2|15.2
+26171|Omble chevalier, cru|103|19.8|0|2.7
+22506|Omelette au fromage, faite maison|255|17.7|2.6|19.3
+22508|Omelette aux champignons, faite maison|125|8.1|2.3|9.2
+22507|Omelette aux lardons, faite maison|267|12.5|1.5|23.5
+22500|Omelette nature, faite maison|196|13.8|0.9|15.3
+39518|Omelette norv\xE9gienne|212|3.6|34.8|6.5
+22509|Omelette \xE0 la ciboulette, faite maison|147|9.5|2|11.2
+22511|Omelette, garnitures diverses : l\xE9gumes, fromages, viandes... (aliment moyen)|179|9.6|4.8|13.2
+13034|Orange, chair sans peau, sans p\xE9pins, crue|42|0.8|8|0.2
+28530|Oreille de porc demi-sel|228|22.5|0.6|15.1
+9320|Orge compl\xE8te, crue|334|13.4|56.2|2.3
+9322|Orge perl\xE9e, bouilli/cuite \xE0 l'eau, sans sel ajout\xE9|119|2.4|24.4|0.4
+9321|Orge perl\xE9e, crue|346|10.6|68.6|1.2
+11035|Origan, s\xE9ch\xE9|265|9|26.4|4.3
+10041|Ormeau, cru|100|14.4|8.7|0.8
+26166|Orphie commune, crue|145|20|3.1|5.9
+20111|Oseille, crue|23|1.9|1.6|0.7
+12119|Ossau-Iraty (fromage de brebis)|423|23.7|1|36
+25164|Osso buco de veau \xE0 la milanaise (jarret de porc , l\xE9gumes, vin blanc)|102|12.5|3.5|4.1
+7000|Pain (aliment moyen)|276|9|55|1.4
+7730|Pain au chocolat, artisanal|423|8.2|45.4|22.5
+7733|Pain au chocolat, pr\xE9emball\xE9|421|6.9|48.6|21.4
+7712|Pain au lait aux p\xE9pites de chocolat, pr\xE9emball\xE9|375|8.2|49.6|14.7
+7710|Pain au lait, artisanal|376|9.4|49|15.4
+7711|Pain au lait, pr\xE9emball\xE9|357|8.7|50.5|12.3
+7002|Pain au levain|261|8.1|53.1|1.3
+7115|Pain au son|244|9.1|44.4|1.9
+7098|Pain aux c\xE9r\xE9ales et/ou aux graines, pr\xE9emball\xE9|282|9.1|39.7|7.6
+7255|Pain aux c\xE9r\xE9ales et/ou graines|269|10.5|46.9|3.2
+7107|Pain aux graines sans gluten, pr\xE9emball\xE9|266|5.2|38.8|8.6
+7720|Pain aux raisins (viennoiserie), artisanal|345|6.4|53.4|11.5
+7114|Pain azyme, pr\xE9emball\xE9|372|11.7|74.9|1.7
+7258|Pain bagel|301|10.8|53|4.6
+7010|Pain bis (\xE0 la farine T80 ou T110)|265|9.4|54|0.3
+7001|Pain blanc (par ex. : baguette, boule\u2026)|287|9.1|58.3|1.4
+7009|Pain blanc pr\xE9cuit, \xE0 finir de cuire, pr\xE9emball\xE9|265|7.8|53.9|1.2
+7260|Pain blanc, fait maison (avec farine pour machine \xE0 pain)|256|8.6|52.1|0.9
+7004|Pain blanc, pass\xE9 au grille-pain|317|10.4|64|1.3
+7160|Pain blanc, sans sel ajout\xE9|282|9.5|57|1.2
+7225|Pain brioch\xE9 ou viennois, artisanal|338|9.8|48.6|11.2
+7106|Pain complet au seigle, pr\xE9emball\xE9|213|6.2|39.5|0.9
+7110|Pain complet ou int\xE9gral (\xE0 la farine T150)|234|9.5|41.2|1.7
+23220|Pain d'\xE9pices fourr\xE9 aux fruits ou nonnette, pr\xE9emball\xE9|338|3.9|75|2.1
+23200|Pain d'\xE9pices, pr\xE9emball\xE9|318|3.1|71.8|1.1
+7100|Pain de campagne|253|8.2|50|1.3
+7261|Pain de campagne, fait maison (avec farine pour machine \xE0 pain)|240|8.8|46.7|0.9
+7099|Pain de campagne, pr\xE9emball\xE9|257|7.3|48.7|2.8
+7113|Pain de mie aux c\xE9r\xE9ales et/ou graines, pr\xE9emball\xE9|290|9.7|43.5|6.6
+7116|Pain de mie blanc sans gluten, pr\xE9emball\xE9|242|3.7|41.2|5.1
+7200|Pain de mie blanc, pr\xE9emball\xE9|279|7.7|50.4|4.4
+7201|Pain de mie blanc, sans cro\xFBte, pr\xE9emball\xE9|266|7.6|50.2|3.2
+7117|Pain de mie blanc, sans sucres ajout\xE9s, pr\xE9emball\xE9|290|7.7|48.1|5.9
+7210|Pain de mie brioch\xE9, pr\xE9emball\xE9|312|8.5|51.4|7.3
+7111|Pain de mie complet, pr\xE9emball\xE9|257|8|41.8|4.1
+7109|Pain de mie complet, sans cro\xFBte, pr\xE9emball\xE9|245|7.8|42.8|3.2
+7125|Pain de seigle et froment|260|9.1|51.5|1
+7007|Pain de tradition fran\xE7aise (par ex. : baguette, boule\u2026)|279|8.9|56.7|1
+7402|Pain grill\xE9 au bl\xE9 complet, tranches, pr\xE9emball\xE9|390|11.3|69.4|5.6
+7400|Pain grill\xE9 au froment, tranches, pr\xE9emball\xE9|399|10.7|71.8|6.2
+7425|Pain grill\xE9 aux c\xE9r\xE9ales, tranches, pr\xE9emball\xE9|417|14|70|7.3
+7403|Pain grill\xE9 brioch\xE9, tranches, pr\xE9emball\xE9|427|11.2|67.6|11.3
+7170|Pain panini|254|8.2|50.6|1.1
+39236|Pain perdu|226|6|30.8|8.4
+7180|Pain pita|249|8.2|48.8|1.5
+7262|Pain pour burger ou hot dog (bun) complet, pr\xE9emball\xE9|296|9.4|48.2|6.2
+7259|Pain pour burger ou hot dog (bun), pr\xE9emball\xE9|283|9|47.2|4.9
+7013|Pain sans gluten pr\xE9cuit, \xE0 finir de cuire, pr\xE9emball\xE9|234|3.2|39.8|5.3
+7130|Pain sans gluten, pr\xE9emball\xE9|249|4.8|37.1|6.6
+25199|Palet ou galette de l\xE9gumes, pr\xE9frit, surgel\xE9|101|2.3|8.7|5.7
+25208|Palet ou galette de l\xE9gumes, pr\xE9frit, surgel\xE9, cuit|105|3.3|8.4|5.7
+25200|Palette \xE0 la diable, pr\xE9emball\xE9e|102|13|1|4.5
+13614|Pamplemousse chinois, chair sans peau, sans p\xE9pins, cru|38|0.8|7.1|0
+25513|Pan bagnat|205|8|27.8|6.5
+5004|Panach\xE9 (limonade et bi\xE8re)|39|0|6.3|0
+5005|Panach\xE9 pr\xE9emball\xE9 (<1\xB0 alc.), aromatis\xE9 ou non|32|0|7.1|0
+20181|Panais, cru|68|1.2|12.6|0.3
+20325|Panais, cuit \xE0 l'\xE9touff\xE9e|91|1.9|16.6|0.5
+23828|Pancake (petite cr\xEApe \xE9paisse), fourr\xE9e \xE0 la p\xE2te \xE0 tartiner chocolat noisette, pr\xE9emball\xE9e|331|6.8|50.1|11
+23827|Pancake (petite cr\xEApe \xE9paisse), sucr\xE9e, pr\xE9emball\xE9e|358|5.5|45.3|16.6
+28858|Pancetta ou poitrine roul\xE9e s\xE8che|349|20.2|2.5|28.8
+7719|Panettone (brioche italienne aux raisins secs et \xE9corces d'orange confite), pr\xE9emball\xE9e|352|6.9|50.6|12.7
+27017|Pangas, poisson-chat, machoiron, cru|65|13.5|0|1.3
+27018|Pangas, poisson-chat, machoiron, cuit|79|17.5|0|1
+19685|Panna cotta, avec pr\xE9parations de fruits ou caramel, rayon frais|192|2.6|15.9|12.1
+25228|Pan\xE9 soja et bl\xE9 (ne convient pas aux v\xE9ganes ou v\xE9g\xE9taliens)|260|14.4|16.8|13.9
+25230|Pan\xE9 soja, bl\xE9 et fromage, type cordon bleu, pr\xE9emball\xE9|247|15.2|15.1|13.1
+13202|Papaye Colombo (fruit m\xFBr), chair sans peau, sans p\xE9pins, crue, pr\xE9lev\xE9e \xE0 La R\xE9union (Carica papaya L.)|38|0.6|7.9|0.1
+13035|Papaye, chair sans peau, crue|40|0.8|8.5|0.1
+11049|Paprika, poudre|318|14.1|18.8|12.9
+25587|Parmentier de canard, pr\xE9emball\xE9, cuit|168|7|10.5|10.2
+25195|Parmentier de canard, pr\xE9emball\xE9, \xE0 cuire|146|6.8|8.5|9.1
+12120|Parmesan|411|30.5|1.1|31
+25568|Pastilla au poulet, pr\xE9emball\xE9e|218|12.3|14.1|12.2
+31125|Pastille rafra\xEEchissante, sans sucres|241|0.1|96.3|0.7
+31126|Pastille rafra\xEEchissante, sucr\xE9e|390|0.1|96.7|0.4
+1000|Pastis|274|0|2.9|0
+13036|Past\xE8que, chair sans peau, sans p\xE9pins, crue|35|0.7|8.3|0.2
+4101|Patate douce, crue|81|1.6|17.1|0.1
+4102|Patate douce, cuite|79|1.7|16.3|0.1
+20832|Patate douce, pulpe, cuite \xE0 la vapeur, pr\xE9lev\xE9e \xE0 la Martinique|126|1.5|25.2|0.1
+4103|Patate douce, pur\xE9e, cuisin\xE9e \xE0 la cr\xE8me|80|1.1|12.1|2
+25125|Paupiette de veau|181|14.6|4.7|11.3
+25213|Paupiette de veau, pr\xE9emball\xE9e, r\xF4tie/cuite au four|276|22|0.5|20.5
+25126|Paupiette de volaille|163|17.4|8.8|6.2
+11061|Pavot, graine|534|21.2|13.7|41.6
+30312|Pav\xE9 au poivre (charcuterie)|374|23.5|1.5|30.3
+25242|Pa\xEBlla (poulet fruit de mer, chorizo, colin), fait maison|135|6.4|22|2.2
+25031|Pa\xEBlla, pr\xE9emball\xE9e|148|7.9|17.1|4.9
+12122|Pecorino (fromage de brebis)|383|25|1|31
+10048|Pecten d'Am\xE9rique ou peigne du Canada, noix, crue|81|17.3|1.8|0.5
+27025|Perche du Nil, crue|82|19.1|0|0.7
+27010|Perche ou perche europ\xE9enne, crue|85|17.9|0.6|1.2
+27005|Perche ou perche europ\xE9enne, r\xF4tie/cuite au four|119|22.1|0|3.4
+11014|Persil, frais|42|3|4.1|0.6
+11024|Persil, s\xE9ch\xE9|291|29|16.8|5.3
+7420|Petit pain grill\xE9 su\xE9dois au bl\xE9 complet|402|10.6|65.8|8.6
+7419|Petit pain grill\xE9 su\xE9dois au bl\xE9 complet, sans sucres ajout\xE9s|391|11.9|65|7.2
+7407|Petit pain grill\xE9 su\xE9dois au froment|411|9.5|71.6|8.4
+7409|Petit pain grill\xE9 su\xE9dois aux c\xE9r\xE9ales et graines|404|11.4|68.6|8.1
+7421|Petit pain grill\xE9 su\xE9dois aux fruits|386|9.7|73.8|4.9
+7422|Petit pain grill\xE9 su\xE9dois brioch\xE9|421|10.3|69.4|10.6
+13157|Petit pot fruit avec banane pour b\xE9b\xE9|57|0.6|12.1|0.2
+13158|Petit pot fruit sans banane pour b\xE9b\xE9|49|0.3|10.9|0.2
+20247|Petit pot l\xE9gumes, avec f\xE9culent, d\xE8s 4/6 mois|42|1.3|6.5|0.8
+20246|Petit pot l\xE9gumes, d\xE8s 4-6 mois|24|0.9|3.8|0.2
+25010|Petit sal\xE9 ou saucisse aux lentilles, pr\xE9emball\xE9|118|8.2|8.9|4.9
+20093|Petits pois et carottes, appertis\xE9s, \xE9goutt\xE9s|54|2.5|8.6|0.4
+20214|Petits pois et carottes, surgel\xE9s, crus|53|3.4|7.1|0.5
+20036|Petits pois, appertis\xE9s, \xE9goutt\xE9s|92|4.9|13.7|0.8
+20326|Petits pois, bouillis/cuits \xE0 l'eau|81|6.4|9.9|0.6
+20072|Petits pois, crus|81|5.4|11.4|0.4
+20037|Petits pois, cuits|61|5.8|4.7|0.9
+20284|Petits pois, pur\xE9e|86|4.8|8|2.8
+20084|Petits pois, surgel\xE9s, crus|78|5.9|9.5|0.4
+20124|Petits pois, surgel\xE9s, cuits|66|5.2|8|0.3
+12836|Picodon (fromage de ch\xE8vre)|313|19.5|1|25.6
+28540|Pied de porc demi-sel|137|11.6|0|10
+36600|Pigeon, viande crue|213|18|0|15.7
+36602|Pigeon, viande r\xF4tie/cuite au four|213|23.9|0|13
+15025|Pignon de pin|712|16.2|2.9|68.4
+26027|Pilchard, sauce tomate, appertis\xE9, \xE9goutt\xE9|157|13|1.5|11
+20151|Piment, cru|37|1.9|5.8|0.4
+36703|Pintade, cuisse crue|118|22.8|0.2|2.9
+36702|Pintade, poitrine crue|107|25.1|0|0.7
+36700|Pintade, viande crue|128|22|0|4.5
+20240|Piperade basquaise, pr\xE9emball\xE9e|68|1.1|5.4|3.8
+25528|Pissaladi\xE8re, pr\xE9emball\xE9e|265|4.8|26.3|15.1
+20038|Pissenlit, cru|48|2.7|6.1|0.7
+15009|Pistache, grill\xE9e, sal\xE9e|617|22.3|15.9|49.5
+15044|Pistache, grill\xE9e, sans sel ajout\xE9|631|21.7|14.9|51.6
+25516|Pizza (aliment moyen)|234|10|27.4|8.9
+25462|Pizza au chorizo ou salami, pr\xE9emball\xE9e|236|9.9|24.7|10.4
+25468|Pizza au ch\xE8vre et lardons, pr\xE9emball\xE9e|253|10.3|26.5|11.5
+25671|Pizza au ch\xE8vre, pr\xE9emball\xE9e|241|9.9|27.1|9.9
+25404|Pizza au fromage ou pizza margherita, pr\xE9emball\xE9e|224|8.7|29.6|7.4
+26272|Pizza au poulet, pr\xE9emball\xE9e|211|9.9|28.2|6.1
+25464|Pizza au saumon, pr\xE9emball\xE9e|232|9.3|26|9.7
+26274|Pizza au speck ou jambon cru, pr\xE9emball\xE9e|234|10.9|27.4|8.5
+26270|Pizza au thon, pr\xE9emball\xE9e|235|10.2|23.7|10.6
+25478|Pizza aux fromages, pr\xE9emball\xE9e|269|11.2|30.5|10.7
+25463|Pizza aux fruits de mer, pr\xE9emball\xE9e|215|9.7|25.2|8
+25570|Pizza aux lardons, oignons et fromage, pr\xE9emball\xE9e|236|8.2|28.3|9.6
+25472|Pizza aux l\xE9gumes ou pizza 4 saisons, pr\xE9emball\xE9e|206|7.6|25.1|7.8
+25477|Pizza champignons fromage, pr\xE9emball\xE9e|213|8|24.2|8.9
+25548|Pizza jambon fromage champignons ou pizza royale, reine ou regina, pr\xE9emball\xE9e|208|9.5|25.9|6.9
+25435|Pizza jambon fromage, pr\xE9emball\xE9e|228|10.7|26.2|8.5
+26271|Pizza kebab, pr\xE9emball\xE9e|211|9.4|26.6|7
+26273|Pizza type raclette ou tartiflette, pr\xE9emball\xE9e|246|9.7|27.3|10.4
+25457|Pizza \xE0 la viande, type bolognaise, pr\xE9emball\xE9e|214|9.7|27|7
+20251|Plat l\xE9gumes, avec f\xE9culent et lait/cr\xE8me, d\xE8s 12 mois|72|2.9|8.5|2.3
+20254|Plat l\xE9gumes, avec f\xE9culent et lait/cr\xE8me, d\xE8s 18 mois|70|2.6|8.6|2.4
+20249|Plat l\xE9gumes, avec f\xE9culent et lait/cr\xE8me, d\xE8s 6/8 mois|70|2.4|9.1|2.3
+20250|Plat l\xE9gumes, avec f\xE9culent et lait/cr\xE8me, d\xE8s 8/12 mois|78|2.1|8.1|3.5
+42605|Plat l\xE9gumes, avec f\xE9culent et viande/poisson, d\xE8s 12 mois|76|2.5|8.9|2.9
+42606|Plat l\xE9gumes, avec f\xE9culent et viande/poisson, d\xE8s 18 mois|67|2.8|9|1.8
+42603|Plat l\xE9gumes, avec f\xE9culent et viande/poisson, d\xE8s 6/8 mois|59|3.6|5.9|1.6
+42604|Plat l\xE9gumes, avec f\xE9culent et viande/poisson, d\xE8s 8/12 mois|55|2.8|6.8|1.3
+20248|Plat l\xE9gumes, avec f\xE9culent, d\xE8s 6-8 mois|43|1.2|6.9|0.7
+13188|Poire Conf\xE9rence, chair sans peau, crue|49|0.2|11.4|0.2
+13189|Poire Williams, chair sans peau, crue|50|0.2|11.5|0.2
+13735|Poire au sirop l\xE9ger, appertis\xE9e, non \xE9goutt\xE9e|63|0.3|14.5|0.1
+13734|Poire au sirop l\xE9ger, appertis\xE9e, \xE9goutt\xE9e|64|0.2|13.9|0.4
+39519|Poire belle H\xE9l\xE8ne|196|2.7|23.5|9.6
+13037|Poire, chair et peau, crue|57|0.4|12.3|0.3
+13397|Poire, chair, crue (aliment moyen)|50|0.2|11.4|0.2
+20327|Poireau, bouilli/cuit \xE0 l'eau|25|2.6|2.2|0.1
+20039|Poireau, cru|30|1.5|4.5|0.3
+20236|Poireau, surgel\xE9, cru|27|1.5|3.4|0.3
+20506|Pois cass\xE9, bouilli/cuit \xE0 l'eau|129|8.6|16.3|1.5
+20515|Pois cass\xE9, sec|347|23.8|47.5|1.2
+20532|Pois chiche, appertis\xE9, \xE9goutt\xE9|122|6.7|15|2.7
+20507|Pois chiche, bouilli/cuit \xE0 l'eau|148|8.3|17.7|3
+20516|Pois chiche, sec|350|20.5|47.5|6
+20527|Pois d'Angole vert, frais, cru|129|7.2|18.8|1.6
+20216|Pois mange-tout ou pois gourmand, bouilli/cuit \xE0 l'eau|31|2.2|3.4|0.3
+20173|Pois mange-tout ou pois gourmand, cru|43|2.8|6.2|0.2
+20243|Pois mange-tout ou pois gourmands, cuits|47|3.5|5.9|0.4
+24998|Poisson blanc en sauce, pr\xE9emball\xE9 (aliment moyen)|147|13.2|4.7|8.1
+25146|Poisson blanc sauce oseille, pr\xE9emball\xE9|111|11.8|3|5.5
+25145|Poisson blanc \xE0 l'estragon, pr\xE9emball\xE9|77|8.8|4.2|2.8
+25086|Poisson blanc \xE0 la bordelaise (chapelure, huile\u2026), pr\xE9emball\xE9|176|14.8|5.3|10.4
+25140|Poisson blanc \xE0 la florentine (sauce aux \xE9pinards), pr\xE9emball\xE9|96|12|2|4
+25141|Poisson blanc \xE0 la marini\xE8re (sauce aux oignons, vin blanc, moules), pr\xE9emball\xE9|80|11.5|2.2|2.8
+25143|Poisson blanc \xE0 la parisienne (sauce aux champignons), pr\xE9emball\xE9|82|9|3|3.5
+25128|Poisson blanc \xE0 la proven\xE7ale ou ni\xE7oise (sauce tomate), pr\xE9emball\xE9|73|9.3|3.1|2.3
+25142|Poisson blanc \xE0 la sauce moutarde, pr\xE9emball\xE9|91|9.2|5.4|3.6
+26249|Poisson blanc, cuit (aliment moyen)|114|22|0.3|2.7
+26140|Poisson cuit (aliment moyen)|142|22.5|0.3|5.6
+26030|Poisson pan\xE9, frit|194|11.9|13.5|10
+26029|Poisson pan\xE9, surgel\xE9, cru|163|11|15.6|6.1
+28550|Poitrine de porc demi-sel|270|16.8|1.3|22
+28502|Poitrine de porc en salaison, fum\xE9e, crue|303|15.6|0.8|26.1
+28507|Poitrine de porc en salaison, nature, crue|288|15.7|0.8|24.7
+11019|Poivre blanc, poudre|313|12.1|48.3|2.1
+11088|Poivre de Cayenne ou piment de Cayenne, poudre|376|12|29.4|17.3
+11015|Poivre noir, poudre|331|13.3|39.9|7.5
+20168|Poivron jaune, cru|29|0.9|4.7|0.3
+20328|Poivron jaune, saut\xE9/po\xEAl\xE9|34|1|5.3|0.6
+20275|Poivron rouge, appertis\xE9, \xE9goutt\xE9|26|1|4.5|0.2
+20087|Poivron rouge, cru|34|1.1|6|0.2
+20088|Poivron rouge, cuit|38|1.2|6.4|0.3
+20329|Poivron rouge, saut\xE9/po\xEAl\xE9|33|0.9|6.5|0.1
+20085|Poivron vert, cru|22|0.8|3.4|0.2
+20086|Poivron vert, cuit|17|0.9|2.4|0.2
+20330|Poivron vert, saut\xE9/po\xEAl\xE9|27|1.2|3.5|0.3
+20041|Poivron, vert, jaune ou rouge, cru|23|0.8|3.5|0.3
+19999|Poivron, vert, jaune ou rouge, cuit (aliment moyen)|33|1.1|5.4|0.3
+9615|Polenta ou semoule de ma\xEFs, cuite, sans sel ajout\xE9|76|1.4|16.9|0.1
+9614|Polenta ou semoule de ma\xEFs, pr\xE9cuite, \xE0 cuire|350|7.9|74|1.8
+31111|Pollen, frais|304|17.5|42.3|5.2
+31109|Pollen, partiellement s\xE9ch\xE9|358|21.9|52.5|4.2
+13040|Pomelo (dit Pamplemousse), chair sans peau, sans p\xE9pins, cru|34|0.8|5.9|0.2
+13085|Pomme Canada, chair sans peau, crue|51|0.4|11.6|0.1
+13190|Pomme Chantecler, chair sans peau, crue|47|0.2|11.2|0.2
+13191|Pomme Gala, chair sans peau, crue|52|0.2|11.9|0.2
+13620|Pomme Golden, chair et peau, crue|54|0.2|12.8|0.2
+13086|Pomme Golden, chair sans peau, crue|50|0.2|11.7|0.2
+13122|Pomme Granny Smith, chair et peau, crue|49|0.2|10.7|0.2
+13121|Pomme Granny Smith, chair sans peau, crue|51|0.2|11.4|0.2
+13192|Pomme Pink lady, chair sans peau, crue|57|0.2|12.8|0.2
+4021|Pomme de terre dauphine, surgel\xE9e, cuite|302|4.5|30.2|17.7
+4020|Pomme de terre dauphine, surgel\xE9e, \xE0 cuire|242|4.2|19.7|15.7
+4028|Pomme de terre de conservation, sans peau, bouillie/cuite \xE0 l'eau|73|1.8|15.4|0.2
+4034|Pomme de terre duchesse, surgel\xE9e, cuite|218|3.4|29.6|8.5
+4042|Pomme de terre duchesse, surgel\xE9e, \xE0 cuire|157|2.4|21.4|6.3
+4053|Pomme de terre grenaille, pr\xE9frite, surgel\xE9e, \xE0 cuire|133|2.4|17.9|5.3
+4035|Pomme de terre noisette, surgel\xE9e, cuite|191|2.8|28.4|6.6
+4013|Pomme de terre noisette, surgel\xE9e, \xE0 cuire|179|2.4|25.3|7
+4007|Pomme de terre nouvelle ou primeur, bouillie/cuite \xE0 l'eau|72|1.4|15|0.3
+4029|Pomme de terre nouvelle ou primeur, bouillie/cuite \xE0 l'eau, sans peau|71|1.8|14.9|0.1
+4023|Pomme de terre nouvelle ou primeur, crue|76|1.9|15.8|0.3
+4015|Pomme de terre po\xEAl\xE9e, avec mati\xE8re grasse|137|2.5|17.3|5.7
+4036|Pomme de terre saut\xE9e/po\xEAl\xE9e/rissol\xE9e \xE0 la graisse de canard|200|2.4|20.8|11.4
+4027|Pomme de terre saut\xE9e/po\xEAl\xE9e/rissol\xE9e, pr\xE9frite, surgel\xE9e, cuite|156|2.8|23|4.8
+4043|Pomme de terre saut\xE9e/po\xEAl\xE9e/rissol\xE9e, pr\xE9frite, surgel\xE9e, \xE0 cuire|137|2.4|20.4|4.5
+4014|Pomme de terre vapeur, sous vide|76|1.8|15.8|0.2
+4011|Pomme de terre, appertis\xE9e, \xE9goutt\xE9e|57|1.6|10.7|0.4
+4003|Pomme de terre, bouillie/cuite \xE0 l'eau|81|1.8|16.8|0.3
+4048|Pomme de terre, cuite (aliment moyen)|95|2|17.2|1.6
+4026|Pomme de terre, r\xF4tie/cuite au four|91|2.5|19|0.1
+4008|Pomme de terre, sans peau, crue|80|2|16.2|0.1
+4002|Pomme de terre, sans peau, r\xF4tie/cuite au four|92|2|20.1|0.1
+13039|Pomme, chair et peau, crue|54|0.2|11.6|0.2
+13176|Pomme, chair sans peau, bouillie/cuite \xE0 l'eau|54|0.3|11.2|0.4
+13396|Pomme, chair sans peau, crue (aliment moyen)|51|0.3|11.9|0.2
+13175|Pomme, chair sans peau, r\xF4tie/cuite au four|53|0.2|12.9|0.2
+13111|Pomme, s\xE8che|247|0.9|55|0.3
+12042|Pont l'\xC9v\xEAque|326|22.2|0|26.2
+9232|Pop-corn ou ma\xEFs \xE9clat\xE9, au caramel|421|6.5|73.2|9.8
+9231|Pop-corn ou ma\xEFs \xE9clat\xE9, sans huile, non sal\xE9|419|11|59.7|12.3
+9230|Pop-corn ou ma\xEFs \xE9clat\xE9, \xE0 l'huile, sal\xE9|477|8.3|50.2|24.6
+25207|Porc au caramel, pr\xE9emball\xE9|136|10|11.4|5.4
+28470|Porc, bardi\xE8re d\xE9couenn\xE9e crue|744|4.5|0.1|80.6
+28104|Porc, carr\xE9 cru|146|22.7|0.4|5.9
+28105|Porc, carr\xE9 cuit|206|34.1|0.6|7.5
+28100|Porc, c\xF4te crue|164|19.8|0.4|9.3
+28101|Porc, c\xF4te grill\xE9e/po\xEAl\xE9e|211|29.6|0|10.3
+28460|Porc, escalope de jambon crue|129|21.5|0|4.8
+28461|Porc, escalope de jambon cuite|200|36|0|6.2
+28202|Porc, filet maigre, en r\xF4ti, cuit|198|28.3|0|9.4
+28204|Porc, filet mignon cru|123|21.2|0.4|4.1
+28203|Porc, filet mignon cuit|168|26.1|0|7.1
+28471|Porc, gorge d\xE9couenn\xE9e crue|475|11.6|0.1|47.5
+28472|Porc, hachage sans jarret, sans bateau, d\xE9couenn\xE9, d\xE9graiss\xE9, d\xE9soss\xE9, cru|187|18.9|0.2|12.3
+28473|Porc, jambon sans jarret, sans bateau, d\xE9couenn\xE9, d\xE9graiss\xE9, d\xE9soss\xE9, cru|141|20.9|0.3|6.3
+28474|Porc, jambonneau arri\xE8re, d\xE9couenn\xE9, d\xE9graisss\xE9, d\xE9soss\xE9, cru|148|20.2|0.3|7.3
+28476|Porc, maigre 80/20 cru|293|17.3|0.3|24.7
+28475|Porc, maigre 90/10 cru|212|18.8|0.2|15.1
+28009|Porc, palette crue|208|24.8|0|12.1
+28477|Porc, palette, d\xE9couenn\xE9e, d\xE9graiss\xE9e, d\xE9soss\xE9e, crue|174|19.9|0.2|10.4
+28002|Porc, poitrine crue|253|17|0|20.5
+28479|Porc, poitrine cutter, sans mouille, crue|323|15.9|0.2|28.7
+28102|Porc, rouelle de jambon crue|149|20.2|0|7.6
+28103|Porc, rouelle de jambon cuite|266|36.9|0|13.1
+28300|Porc, r\xF4ti cru|153|22.3|0.5|6.9
+28301|Porc, r\xF4ti cuit|163|30.5|0.7|4.3
+28480|Porc, r\xF4ti filet avec cha\xEEnette, cru|146|22.3|0.4|6.2
+28401|Porc, travers brais\xE9|332|23.1|0|26.6
+28400|Porc, travers cru|237|18|0.6|18
+28205|Porc, viande, cuite (aliment moyen)|207|29.4|0.2|9.9
+28302|Porc, \xE9chine crue|238|17.1|0.1|18.8
+28451|Porc, \xE9chine r\xF4tie/cuite au four|295|26.2|0|21.2
+28001|Porc, \xE9paule crue|178|18.9|0.4|11.2
+28010|Porc, \xE9paule cuite|253|30|0|14.8
+25013|Pot-au-feu, pr\xE9emball\xE9|78|10.9|3.2|2
+4025|Potatoes ou wedges ou quartiers de pommes de terre \xE9pic\xE9s, surgel\xE9es, cuites|175|3.2|25.3|5.8
+4052|Potatoes ou wedges ou quartiers de pommes de terre \xE9pic\xE9s, surgel\xE9es, \xE0 cuire|141|2.5|20.3|5
+20331|Potimarron, chair sans peau, bouilli/cuit \xE0 l'eau|39|1.1|6.9|0.3
+20132|Potimarron, chair sans peau, cru|22|0.9|3.1|0.3
+20357|Potimarron, chair sans peau, cuit (aliment moyen)|39|1.1|6.9|0.3
+20291|Potimarron, chair sans peau, cuit \xE0 l'\xE9touff\xE9e|44|1.3|7|0.5
+20044|Potiron, cru|20|1.1|3.5|0.1
+20096|Potiron, cuit|26|0.8|4.5|0.1
+20332|Potiron, r\xF4ti/cuit au four|28|0.2|5.7|0.1
+25071|Pot\xE9e auvergnate (chou et porc)|115|7.3|4.8|6.9
+18101|Poudre cacaot\xE9e ou au chocolat pour boisson, sucr\xE9e|379|6.7|75.6|3.3
+18168|Poudre cacaot\xE9e ou au chocolat pour boisson, sucr\xE9e, enrichie en vitamines|386|4.3|85|2
+18167|Poudre cacaot\xE9e ou au chocolat pour boisson, sucr\xE9e, enrichie en vitamines et min\xE9raux|376|4.7|79.3|3
+42501|Poudre cacaot\xE9e pour b\xE9b\xE9|396|8.5|85|1.9
+36014|Poule, cuisse crue|131|19.6|0|5.9
+36001|Poule, viande crue|142|21.3|0|6.3
+36000|Poule, viande et peau crues|255|17.6|0.4|20.3
+25174|Poulet au curry et au lait de coco, pr\xE9emball\xE9|125|10.6|4.1|6.9
+25190|Poulet basquaise, pr\xE9emball\xE9|107|9.3|2.5|6.4
+36007|Poulet blanc, viande et peau crues|122|20.8|0|4.3
+36008|Poulet fermier, viande et peau crues|120|22|0|3.5
+36020|Poulet \xE9visc\xE9r\xE9 sans abats, cru|210|18.6|0|15.1
+36023|Poulet, aile, viande et peau crues|181|20.4|0|11
+36033|Poulet, aile, viande et peau r\xF4ties/cuites au four|247|23.8|0|16.9
+36030|Poulet, cuisse, viande bouillie/cuite \xE0 l'eau|188|24.8|0.7|9.5
+36024|Poulet, cuisse, viande crue|114|19.3|0|4
+36031|Poulet, cuisse, viande et peau bouillie/cuite \xE0 l'eau|187|26.1|0.3|9.1
+36002|Poulet, cuisse, viande et peau crue|192|17.3|0|13.5
+36037|Poulet, cuisse, viande et peau crues bio|193|18.1|0|13.3
+36038|Poulet, cuisse, viande et peau crues label rouge|173|19.1|0|10.6
+36004|Poulet, cuisse, viande et peau r\xF4tie/cuite au four|205|25.9|0|11.3
+36006|Poulet, cuisse, viande r\xF4tie/cuite au four|171|24.8|0|8
+36017|Poulet, filet sans peau cru|110|23.4|0|1.5
+36039|Poulet, filet sans peau cru, bio|118|24.6|0|1.8
+36040|Poulet, filet sans peau cru, label rouge|113|25.2|0|1
+36018|Poulet, filet sans peau grill\xE9/po\xEAl\xE9|141|30.1|0|2
+36041|Poulet, filet sans peau grill\xE9/po\xEAl\xE9, bio|144|31.1|0|1.8
+36019|Poulet, haut de cuisse, viande crue|116|19.7|0|4.1
+36035|Poulet, manchons marin\xE9s, pr\xE9emball\xE9s, r\xF4tis/cuits au four|213|22.4|2.1|12.6
+36022|Poulet, pilon cru|155|18.1|0|9.2
+36029|Poulet, poitrine, viande et peau crues|167|20.9|0|9.2
+36032|Poulet, poitrine, viande et peau r\xF4ties/cuites au four|189|29.8|0|7.8
+36003|Poulet, viande crue|109|20.9|0|2.9
+36016|Poulet, viande et peau crues|173|21.5|0.3|9.5
+36005|Poulet, viande et peau r\xF4ties/cuites au four|204|28.9|0|9.9
+12839|Pouligny Saint-Pierre (fromage de ch\xE8vre)|286|17.3|1.4|23.5
+10018|Poulpe, cru|60|12.9|1|0.5
+10079|Poulpe, cuit|156|29.8|4.4|2.1
+20498|Po\xEAl\xE9e de l\xE9gumes assaisonn\xE9s aux champignons ("champ\xEAtre"), surgel\xE9e|32|1.5|4|0.5
+20274|Po\xEAl\xE9e de l\xE9gumes assaisonn\xE9s grill\xE9e, m\xE9ridionale ou m\xE9diterran\xE9enne, surgel\xE9e, crue|48|1.6|4.3|1.8
+20262|Po\xEAl\xE9e de l\xE9gumes assaisonn\xE9s sans champignon, surgel\xE9e, crue|50|2.6|5|1.5
+20273|Po\xEAl\xE9e de l\xE9gumes assaisonn\xE9s \xE0 l'asiatiques ou wok de l\xE9gumes, surgel\xE9e, crue|74|1.8|4|5
+25057|Po\xEAl\xE9e de pommes de terre pr\xE9frites, lardons ou poulet, et autres, sans l\xE9gumes verts, pr\xE9emball\xE9e|171|3.2|17|9.6
+4051|Po\xEAl\xE9e de pommes de terre \xE0 la sarladaise (graisse de canard, ail et persil), surgel\xE9e, \xE0 cuire|203|2.3|20.9|11.6
+31052|Praline|483|8.7|67.7|19.7
+20267|Printani\xE8re ou jardini\xE8re de l\xE9gumes, surgel\xE9e, crue (petits pois, pommes de terre, haricots verts, carottes, oignon)|51|2.4|8.5|0.1
+23472|Profiterole avec glace vanille et sauce chocolat|286|5.4|31.4|14.9
+23474|Profiteroles (cr\xE8me p\xE2tissi\xE8re et sauce chocolat), rayon frais|251|5.1|31.1|11.4
+20591|Prot\xE9ine de soja textur\xE9e, r\xE9hydrat\xE9e|150|20.4|7|2.9
+12716|Provolone|340|25.1|0|26.6
+13041|Prune Reine-Claude, sans noyau, crue|69|0.9|16.4|0.2
+13027|Prune mirabelle, sans noyau, crue|75|0.6|18|0.2
+13583|Prune violette, sans noyau, crue|46|0.8|9.6|0.1
+13100|Prune, sans noyau, crue|52|0.7|9.9|0.3
+13042|Pruneau, sans noyau, sec|229|1.6|55.4|0.4
+31129|Pr\xE9paration aux fruits divers (35% de fruits min, sucres et autre(s) ingr\xE9dient(s))|204|0.8|47.4|0.8
+11214|Pr\xE9paration culinaire \xE0 base de soja, type "cr\xE8me de soja"|152|3.2|2|14.7
+31082|Pr\xE9paration de fruits divers (en taux de sucres : confitures all\xE9g\xE9es en sucres < pr\xE9parations de fruits < confitures)|195|0.5|47.3|0.2
+25509|Pr\xE9paration \xE0 base de fromage(s) pour fondue savoyarde, pr\xE9emball\xE9e|237|14.6|3.4|17.1
+13210|Pur\xE9e de fruits, tout type de fruits, type "compote sans sucres ajout\xE9s", pr\xE9emball\xE9e, rayon frais|59|0.4|12.7|0.3
+13153|Pur\xE9e de fruits, tout type de fruits, type "compote sans sucres ajout\xE9s", rayon ambiant|56|0.2|13.3|0.1
+13214|Pur\xE9e de fruits, tout type de fruits, type "compote sans sucres ajout\xE9s", sans pr\xE9cision sur le rayon (aliment moyen)|56|0.2|13.3|0.1
+4047|Pur\xE9e de pomme de terre (aliment moyen)|97|2.1|13|3.7
+4040|Pur\xE9e de pomme de terre, avec lait et beurre, sal\xE9e|117|2|11.3|6.7
+4018|Pur\xE9e de pomme de terre, avec lait et beurre, sans sel ajout\xE9|95|1.9|15.7|2.4
+4019|Pur\xE9e de pomme de terre, \xE0 base de flocons, reconstitu\xE9e avec lait demi-\xE9cr\xE9m\xE9 et eau, non sal\xE9e|68|2.6|12.4|0.5
+4017|Pur\xE9e de pomme de terre, \xE0 base de flocons, reconstitu\xE9e avec lait entier et mati\xE8re grasse|107|1.9|12.6|5.2
+13187|Pur\xE9e de pommes, type "compote sans sucres ajout\xE9s", rayon ambiant|56|1.1|11.6|0.3
+23410|P\xE2te bris\xE9e, mati\xE8re grasse v\xE9g\xE9tale, pr\xE9emball\xE9e, crue|392|5.7|42.7|21.7
+23412|P\xE2te bris\xE9e, mati\xE8re grasse v\xE9g\xE9tale, pr\xE9emball\xE9e, cuite|473|8.2|46.4|26.4
+23399|P\xE2te bris\xE9e, pr\xE9emball\xE9e, cuite (aliment moyen)|473|8.2|46.4|26.4
+23414|P\xE2te bris\xE9e, pur beurre, pr\xE9emball\xE9e, crue|390|6.5|45|20
+23416|P\xE2te bris\xE9e, pur beurre, pr\xE9emball\xE9e, cuite|497|8.3|61.1|23.9
+23415|P\xE2te bris\xE9e, pur beurre, surgel\xE9e, pr\xE9emball\xE9e, crue|387|6.2|43.3|20.7
+15201|P\xE2te d'amande, pr\xE9emball\xE9e|432|7|70.3|13.5
+31014|P\xE2te de fruits|336|1.7|76.6|1.8
+23420|P\xE2te feuillet\xE9e, mati\xE8re grasse v\xE9g\xE9tale, crue|385|6.3|41|21.4
+23424|P\xE2te feuillet\xE9e, pur beurre, pr\xE9emball\xE9e, crue|370|6|40|20
+23426|P\xE2te feuillet\xE9e, pur beurre, pr\xE9emball\xE9e, cuite|560|6.3|42|40.5
+23425|P\xE2te feuillet\xE9e, pur beurre, surgel\xE9e, pr\xE9emball\xE9e, crue|398|5.5|35.3|25.8
+23445|P\xE2te phyllo ou p\xE2te filo, crue|289|7.1|50.7|6
+23440|P\xE2te sabl\xE9e, pr\xE9emball\xE9e, crue|419|5.3|50|21.8
+23442|P\xE2te sabl\xE9e, pr\xE9emball\xE9e, cuite|504|5.7|64.3|24.6
+23444|P\xE2te sabl\xE9e, pur beurre, pr\xE9emball\xE9e, crue|383|6|53.6|15.8
+23448|P\xE2te sabl\xE9e, pur beurre, pr\xE9emball\xE9e, cuite|469|6.2|63|20.9
+23446|P\xE2te sabl\xE9e, pur beurre, surgel\xE9e, pr\xE9emball\xE9e, crue|423|4.9|60.9|17.5
+23402|P\xE2te \xE0 pizza fine, pr\xE9emball\xE9e, crue|285|8.3|47.4|6.6
+37001|P\xE2te \xE0 pizza, pr\xE9emball\xE9e, crue|240|7|44.2|3.5
+96778|P\xE2te \xE0 pizza, pr\xE9emball\xE9e, cuite|321|8.5|54.6|7.1
+31032|P\xE2te \xE0 tartiner chocolat et noisette|549|5|57.9|32.4
+25198|P\xE2tes en sauce aux fromages (spaghetti, tagliatelles\u2026), pr\xE9emball\xE9es|163|7.2|15.9|7.4
+25157|P\xE2tes fra\xEEches farcies (ex : raviolis, tortellinis), au boeuf (ex : bolognaise), pr\xE9emball\xE9es, crues|265|11.4|40.3|5.8
+25158|P\xE2tes fra\xEEches farcies (ex : raviolis, tortellinis), au boeuf (ex : bolognaise), pr\xE9emball\xE9es, cuites|174|6.9|25.1|4.7
+25182|P\xE2tes fra\xEEches farcies (ex : raviolis, tortellinis), au fromage et aux l\xE9gumes, pr\xE9emball\xE9es, crues|262|10|41.4|5.7
+25155|P\xE2tes fra\xEEches farcies (ex : raviolis, tortellinis), au fromage et aux l\xE9gumes, pr\xE9emball\xE9es, cuites|219|7.9|27.8|7.5
+25203|P\xE2tes fra\xEEches farcies (ex : raviolis, tortellinis), aux l\xE9gumes, pr\xE9emball\xE9es, crues|255|9.4|41.4|5.1
+25193|P\xE2tes fra\xEEches farcies (ex : raviolis, tortellinis), aux l\xE9gumes, pr\xE9emball\xE9es, cuites|156|5.2|20.9|4.9
+25216|P\xE2tes fra\xEEches farcies (ex : raviolis, tortellinis), cuites (aliment moyen)|198|8|25.6|6.5
+25181|P\xE2tes fra\xEEches farcies (ex : raviolis, tortellinis, ravioles du Dauphin\xE9), au fromage, pr\xE9emball\xE9es, crues|268|11.3|37.3|7.7
+25149|P\xE2tes fra\xEEches farcies (ex : raviolis, tortellinis, ravioles du Dauphin\xE9), au fromage, pr\xE9emball\xE9es, cuites|226|10|26.8|8.3
+9815|P\xE2tes fra\xEEches, aux oeufs, crues|283|11.1|53.8|1.9
+9816|P\xE2tes fra\xEEches, aux oeufs, cuites, sans sel ajout\xE9|168|6.3|32|1.3
+9863|P\xE2tes ou nouilles asiatiques s\xE8ches, au bl\xE9 et aux oeufs, nature, crues|371|13|71|3
+9870|P\xE2tes s\xE8ches, au bl\xE9 complet, crues|353|12.6|67.6|2.2
+9871|P\xE2tes s\xE8ches, au bl\xE9 complet, cuites, sans sel ajout\xE9|179|7.9|31.3|1.4
+9821|P\xE2tes s\xE8ches, aux oeufs, crues|381|15.2|68|4.7
+9822|P\xE2tes s\xE8ches, aux oeufs, cuites, sans sel ajout\xE9|134|4.9|23|2
+9876|P\xE2tes s\xE8ches, sans gluten (\xE0 base de lentilles corail), cuites, sans sel ajout\xE9|168|12.6|25.1|0.8
+9875|P\xE2tes s\xE8ches, sans gluten (\xE0 base de riz et ma\xEFs), cuites, sans sel ajout\xE9|170|3.4|36.6|0.8
+9874|P\xE2tes s\xE8ches, sans gluten, crues|358|6.5|79|1.5
+9824|P\xE2tes s\xE8ches, sans gluten, cuites, sans sel ajout\xE9|163|3.2|34.4|1.1
+9877|P\xE2tes s\xE8ches, semi-compl\xE8tes, cuites, sans sel ajout\xE9|173|6.1|31.8|1.2
+9810|P\xE2tes s\xE8ches, standard, crues|364|13.1|72.7|1.6
+9811|P\xE2tes s\xE8ches, standard, cuites, sans sel ajout\xE9|167|6.7|31.4|1.1
+25085|P\xE2tes \xE0 la bolognaise (spaghetti, tagliatelles\u2026), pr\xE9emball\xE9es|116|5.3|13.6|4.1
+25135|P\xE2tes \xE0 la carbonara (spaghetti, tagliatelles\u2026), pr\xE9emball\xE9es|161|5.9|14.2|8.7
+23900|P\xE2tisserie (aliment moyen)|279|4.2|35.5|12.9
+8332|P\xE2t\xE9 (aliment moyen)|325|14.6|1.9|28.7
+8206|P\xE2t\xE9 au jambon|302|14.7|1|26.5
+8201|P\xE2t\xE9 au poivre vert|358|10.1|1.4|34.6
+8214|P\xE2t\xE9 breton|363|11|2.9|34
+8326|P\xE2t\xE9 de foie d'oie|459|11.4|4.7|43.8
+8305|P\xE2t\xE9 de foie de porc|355|10.8|2.9|33.3
+8300|P\xE2t\xE9 de foie de porc, sup\xE9rieur|358|13|6.5|31
+8316|P\xE2t\xE9 de foie de volaille|316|13.7|1.2|28.3
+8245|P\xE2t\xE9 de gibier|293|14.2|3.3|24.7
+8240|P\xE2t\xE9 de lapin|286|14.7|1.7|24.5
+8391|P\xE2t\xE9 en cro\xFBte|303|10|21.7|19.3
+8250|P\xE2t\xE9 ou terrine aux champignons (forestier)|328|12.6|5.9|28.1
+8211|P\xE2t\xE9 ou terrine de campagne|323|15.5|1.5|28.2
+8212|P\xE2t\xE9 ou terrine de campagne, \xE0 teneur r\xE9duite en sel|324|13.8|4.2|27.9
+12831|P\xE9lardon (fromage de ch\xE8vre)|343|23.3|0|27.8
+32022|P\xE9tales de c\xE9r\xE9ales au chocolat, avec ou sans fruits \xE0 coque, enrichis en vitamines et min\xE9raux|399|8|74.5|6.3
+32028|P\xE9tales de c\xE9r\xE9ales au chocolat, avec ou sans fruits \xE0 coque, non enrichis en vitamines et min\xE9raux|413|7.6|73.6|8.4
+32025|P\xE9tales de c\xE9r\xE9ales aux fruits \xE0 coque, enrichis en vitamines et min\xE9raux|392|9|73.5|5.5
+32023|P\xE9tales de c\xE9r\xE9ales aux fruits, enrichis en vitamines et min\xE9raux|377|8.1|80.6|1.6
+32029|P\xE9tales de c\xE9r\xE9ales aux fruits, non enrichis en vitamines et min\xE9raux|378|8.4|79.7|1.6
+32043|P\xE9tales de c\xE9r\xE9ales, nature, sans sucres ajout\xE9s, non enrichies en vitamines et min\xE9raux|369|12.2|70.2|2.8
+32030|P\xE9tales de c\xE9r\xE9ales, nature, sucr\xE9es, enrichies en vitamines et min\xE9raux|372|8.5|77.7|1.5
+32042|P\xE9tales de c\xE9r\xE9ales, nature, sucr\xE9es, non enrichies en vitamines et min\xE9raux|377|8|80.1|1.5
+32121|P\xE9tales de ma\xEFs glac\xE9s au sucre, enrichis en vitamines et min\xE9raux|381|4.2|88.6|0.5
+32107|P\xE9tales de ma\xEFs glac\xE9s au sucre, non enrichis en vitamines et min\xE9raux|381|6.2|85.4|1
+32005|P\xE9tales de ma\xEFs nature, enrichis en vitamines et min\xE9raux|368|6.9|80|1
+32014|P\xE9tales de ma\xEFs nature, non enrichis en vitamines et min\xE9raux|372|6.9|82.4|0.7
+5100|P\xE9tillant de fruits|66|0|7|0
+10049|P\xE9toncle ou peigne du P\xE9rou, noix, crue|89|17.5|3.1|0.7
+13193|P\xEAche blanche, chair et peau, sans noyau, crue|44|0.7|9.5|0.2
+13194|P\xEAche blanche, chair sans peau, sans noyau, crue|44|0.6|9.6|0.2
+13195|P\xEAche jaune, chair sans peau, sans noyau, crue|44|0.7|9.8|0.2
+39401|P\xEAche melba|119|2|18.8|3.6
+13043|P\xEAche, chair et peau, sans noyau, crue|38|0.9|7.5|0.2
+13118|P\xEAche, chair et peau, sans noyau, s\xE8che|329|5|65.4|1
+13398|P\xEAche, chair sans peau, sans noyau, crue (aliment moyen)|44|0.7|9.7|0.2
+13731|P\xEAche, sans noyau, au sirop l\xE9ger, appertis\xE9e, non \xE9goutt\xE9e|60|0.3|14|0
+13730|P\xEAche, sans noyau, au sirop l\xE9ger, appertis\xE9e, \xE9goutt\xE9e|59|0.5|13.5|0.2
+11056|Quatre \xE9pices, poudre|348|6.1|50.5|8.7
+23080|Quatre-quarts (beurre, oeufs, sucre, farine), artisanal|440|5.9|46|25.6
+23081|Quatre-quarts (beurre, oeufs, sucre, farine), pr\xE9emball\xE9|434|5.9|48.2|23.9
+20338|Quenelle au tofu (ne convient pas aux v\xE9ganes ou v\xE9g\xE9taliens), pr\xE9emball\xE9e|133|12.1|5|7.2
+8932|Quenelle de poisson en sauce, appertis\xE9e|135|3.8|10.5|8.5
+8933|Quenelle de poisson, \xE0 cuire|245|8.1|23.6|12.7
+8903|Quenelle de veau en sauce, appertis\xE9e|169|3.5|14.8|10.3
+8912|Quenelle de volaille en sauce, appertis\xE9e|138|3.5|10.3|8.9
+8910|Quenelle de volaille, \xE0 cuire|189|9.4|14.7|10.1
+8937|Quenelle nature, \xE0 cuire|226|6.9|14.7|15.1
+25405|Quiche lorraine, pr\xE9emball\xE9e|269|8.4|21.5|16.4
+9341|Quinoa, bouilli/cuit \xE0 l'eau, sans sel ajout\xE9|149|5|27.9|1.1
+9340|Quinoa, cru|358|14.1|58.1|6.1
+12749|Raclette (fromage)|342|22.9|0|27.5
+12765|Raclette (fromage) fum\xE9e|345|23.6|0.5|27.7
+12766|Raclette (fromage), au poivre|350|24|0.5|28
+12776|Raclette de Savoie (fromage)|357|23.6|0|29.1
+20089|Radis noir, cru|28|0.9|5.5|0.1
+20045|Radis rouge, cru|11|0.9|1.5|0.2
+26052|Raie, crue|92|21.4|0.5|0.5
+26073|Raie, cuite au court-bouillon|98|23.2|0|0.6
+26031|Raie, r\xF4tie/cuite au four|96|23|0|0.5
+11016|Raifort, frais|73|5.2|7.8|0.5
+13101|Raisin Chasselas, cru|78|0.8|16.9|0.5
+13044|Raisin blanc, \xE0 gros grain (type Italia ou Dattier), cru|72|0.8|16.6|0.2
+13395|Raisin cru (aliment moyen)|71|0.7|16.3|0.2
+13621|Raisin noir Muscat, cru|87|0.7|20|0.2
+13045|Raisin noir, cru|70|0.6|15.6|0.2
+13046|Raisin sec|322|3|73.2|0.9
+26063|Rascasse ou rascasse de profondeur, crue|88|18.9|0|1.3
+26148|Rascasse ou rascasse de profondeur, cuite \xE0 la vapeur|126|24.6|0|3.1
+25018|Ratatouille cuisin\xE9e, pr\xE9emball\xE9e|57|1.2|5|3.1
+25019|Ravioli au boeuf, sauce tomate, appertis\xE9|95|4.2|12.5|2.8
+25231|Ravioli au tofu, \xE0 la sauce tomate, pr\xE9emball\xE9s|92|3.1|12.5|2.7
+25192|Ravioli aux l\xE9gumes, \xE0 la sauce tomate, appertis\xE9s|91|2.9|13.5|2.5
+25110|Ravioli chinois \xE0 la vapeur \xE0 la crevette, cuit|172|5.5|23.2|5.5
+12045|Reblochon|322|19.9|0|26.9
+26162|Requin, cru|115|20.8|1.3|2.9
+13047|Rhubarbe, tige, crue|18|0.7|1.1|0.2
+13203|Rhubarbe, tige, cuite|19|0.9|1.4|0.2
+1004|Rhum|234|0|0|0
+8030|Rillettes d'oie|364|14.9|1|33.4
+8010|Rillettes de Tours (porc)|522|18|0.1|50
+8026|Rillettes de canard|377|15.3|1|34.6
+8059|Rillettes de crabe, pr\xE9emball\xE9es|210|9.2|4.6|16.6
+8083|Rillettes de maquereau, pr\xE9emball\xE9es|246|11|1|22
+8080|Rillettes de poisson, pr\xE9emball\xE9es|242|13.9|0|20.7
+8040|Rillettes de poulet|340|16.4|0.5|30.3
+8081|Rillettes de saumon, pr\xE9emball\xE9es|242|12.9|2.8|19.6
+8082|Rillettes de thon, pr\xE9emball\xE9es|235|13.6|1.9|18.8
+8015|Rillettes du Mans (porc)|420|15.6|4.8|37.6
+8025|Rillettes pur oie|417|14.7|0.1|39.8
+8001|Rillettes pur porc|413|16.7|0.1|38.3
+8002|Rillettes sup\xE9rieures de porc|402|15.5|0.2|37.7
+8000|Rillettes traditionnelles de porc|391|13|3.7|36
+40302|Ris, agneau, cru|148|14.8|0.2|9.8
+40303|Ris, agneau, cuit|228|22.8|0.2|15.1
+40305|Ris, veau, brais\xE9 ou grill\xE9/po\xEAl\xE9|174|21|9.5|5.8
+40304|Ris, veau, cru|96|17.2|0|3.1
+25189|Risotto, aux fromages, pr\xE9emball\xE9|195|5.9|30.9|5.2
+25188|Risotto, aux fruits de mer, pr\xE9emball\xE9|130|5.8|12.5|6.1
+25187|Risotto, aux l\xE9gumes, pr\xE9emball\xE9|120|2.9|18.4|3.8
+25196|Riste d'aubergines (aubergines, tomates, oignons), pr\xE9emball\xE9e|145|1.1|10.6|10.4
+39212|Riz au lait vanille, cannelle ou nature, rayon frais|121|2.9|18.9|3.4
+39251|Riz au lait, au caramel, rayon frais|146|2.9|24.5|4
+39252|Riz au lait, rhum raisins, rayon frais|133|3|22.3|3.4
+9125|Riz basmati, cuit, sans sel ajout\xE9|148|3.2|32.9|0.4
+9101|Riz blanc \xE9tuv\xE9, cru|361|7.7|79.4|1
+9105|Riz blanc \xE9tuv\xE9, cuit, sans sel ajout\xE9|146|3.1|31.7|0.6
+9100|Riz blanc, cru|350|7.4|77.5|0.8
+9104|Riz blanc, cuit, sans sel ajout\xE9|155|3.3|33.2|0.7
+25088|Riz cantonais, pr\xE9emball\xE9|164|5.5|23.6|4.9
+9102|Riz complet, cru|350|7.4|71.4|2.8
+9103|Riz complet, cuit, sans sel ajout\xE9|187|4.1|37.6|1.8
+9109|Riz rouge, cru|352|8.4|70.6|3
+9110|Riz rouge, cuit, sans sel ajout\xE9|141|3.6|28.2|0.7
+9108|Riz sauvage, cru|344|11.7|69.2|0.9
+9111|Riz sauvage, cuit, sans sel ajout\xE9|102|4|19.7|0.3
+9113|Riz semi-complet, cuit, sans sel ajout\xE9|165|3.8|34.4|1
+32131|Riz souffl\xE9 chocolat\xE9, enrichi en vitamines et min\xE9raux|382|6.8|81.8|2
+32012|Riz souffl\xE9 chocolat\xE9, non enrichi en vitamines et min\xE9raux|387|6.3|83.3|2.3
+32006|Riz souffl\xE9 nature, enrichi en vitamines et min\xE9raux|388|7|86.3|1.2
+9119|Riz tha\xEF ou basmati, cru|351|7.4|78.4|0.6
+9124|Riz tha\xEF, cuit, sans sel ajout\xE9|143|2.5|31.4|0.8
+9121|Riz, m\xE9lange de vari\xE9t\xE9s (blanc, complet, rouge, sauvage, etc.), cru|355|7.5|78.1|1
+12847|Rocamadour (fromage de ch\xE8vre)|274|17.7|0.9|22.2
+31066|Rocher chocolat fourr\xE9 pralin\xE9|558|6.5|51.4|35.3
+23033|Rocher coco ou congolais (petit g\xE2teau \xE0 la noix de coco), pr\xE9emball\xE9|459|4|56.1|23
+40406|Rognon, agneau, brais\xE9|131|23.7|1|3.6
+40407|Rognon, agneau, cru|94|14.7|1.1|3.4
+40402|Rognon, boeuf, cru|96|17.1|0.8|2.6
+40403|Rognon, boeuf, cuit|171|27|0|7
+40401|Rognon, cuit (aliment moyen)|165|26.3|0|6.7
+40404|Rognon, porc, cru|100|16.5|1.1|3.2
+40405|Rognon, porc, cuit|144|25.4|0|4.7
+40408|Rognon, veau, brais\xE9 ou grill\xE9/po\xEAl\xE9|167|26|0|7
+40409|Rognon, veau, cru|94|15.8|0.8|3.1
+11068|Romarin, frais|121|3.3|6.6|5.9
+11036|Romarin, s\xE9ch\xE9|328|4.9|21.5|15.2
+28917|Rond de jambon cuit|182|20.3|1.4|10.6
+12500|Roquefort (fromage de brebis)|384|19.1|0|33.9
+20217|Roquette, crue|28|2.6|2.1|0.7
+30304|Rosette ou fuseau|392|24.2|4.9|30.7
+4039|Rostis ou galette de pomme de terre|182|2.4|22.5|8.3
+26085|Rouget-barbet de roche, cru|158|18.4|0|9.4
+26110|Rouget-barbet de roche, vapeur|143|24.1|0|5.2
+26244|Rouget-barbet, filet avec peau, surgel\xE9, cru (Tha\xEFlande,Vietnam, S\xE9n\xE9gal\u2026)|97|16.3|0|3.5
+8373|Roulade de porc pistach\xE9e|287|15.3|3|23.5
+25419|Rouleau de printemps|103|4.6|16.6|1.8
+26074|Roussette ou petite roussette ou saumonette, crue|98|23.3|0|0.5
+26033|Roussette ou petite roussette ou saumonette, cuite|104|25.4|0|0.3
+20201|Rutabaga, cru|33|1.1|5.7|0.2
+20165|Rutabaga, cuit|26|0.9|4.3|0.2
+28976|R\xF4ti de volaille en salaison, cuit|109|22|1.3|1.7
+24071|Sabl\xE9 p\xE2tissier, artisanal|484|8.4|59.4|22.9
+26153|Sabre, cru|125|18|0|5.9
+11039|Safran|352|11.4|61.5|5.8
+16520|Saindoux|900|0|0|100
+12052|Saint-F\xE9licien|281|13.1|0|25.2
+12049|Saint-Marcellin|280|14.8|0|24.3
+12751|Saint-Nectaire, fermier|360|21.8|1.2|29.8
+12748|Saint-Nectaire, laitier|333|21.3|0.9|27.2
+12752|Saint-Nectaire, sans pr\xE9cision|342|23|0.5|27.5
+12755|Saint-Paulin (fromage \xE0 p\xE2te press\xE9e non cuite demi-ferme)|327|21.8|0|26.4
+26104|Saint-Pierre, cru|87|19.9|0|0.8
+12842|Sainte-Maure (fromage de ch\xE8vre)|298|19.6|0.9|24
+12807|Sainte-Maure de Touraine (fromage de ch\xE8vre)|286|18.1|1.1|23.3
+1026|Sak\xE9 ou alcool de riz|113|0|0|0
+26277|Salade Alaska au surimi, ananas, carottes, avec sauce, pr\xE9emball\xE9e|170|3.8|7.1|13.4
+25628|Salade C\xE9sar au poulet (salade verte, fromage, cro\xFBtons, sauce), pr\xE9emball\xE9e|151|8.1|4.9|10
+25602|Salade compos\xE9e avec viande ou poisson, appertis\xE9e|110|8.1|6.4|5.3
+25670|Salade compos\xE9e \xE0 base de crudit\xE9s et poulet, avec sauce, pr\xE9emball\xE9e|88|4.1|4.3|5.3
+25667|Salade compos\xE9e \xE0 base de crudit\xE9s et produits de la mer, avec sauce, pr\xE9emball\xE9e|120|4.8|7.6|7.5
+25666|Salade compos\xE9e \xE0 base de crudit\xE9s, charcuterie et fromage, avec sauce, pr\xE9emball\xE9e|153|7.5|5|10.9
+25668|Salade compos\xE9e \xE0 base de crudit\xE9s, oeuf et produits de la mer, avec sauce, pr\xE9emball\xE9e|108|4.8|3.8|7.6
+25669|Salade compos\xE9e \xE0 base de crudit\xE9s, poulet et fromage, avec sauce, pr\xE9emball\xE9e|150|7.1|5.3|10.8
+26258|Salade de betterave, avec sauce, pr\xE9emball\xE9e|59|1.4|5.1|3
+26257|Salade de carottes r\xE2p\xE9es, avec sauce, pr\xE9emball\xE9e|74|0.8|5.7|4.8
+8407|Salade de cervelas, avec sauce, pr\xE9emball\xE9e|259|7.6|1.9|24.2
+26259|Salade de chou et carotte ou coleslaw, avec sauce, pr\xE9emball\xE9e|105|0.9|5.8|8.1
+26281|Salade de chou rouge, avec sauce, pr\xE9emball\xE9e|103|1.2|4.7|8.2
+26260|Salade de concombre \xE0 la cr\xE8me/fromage blanc, pr\xE9emball\xE9e|78|1.1|0.6|7.5
+25642|Salade de c\xE9leri et carotte r\xE9moulade, pr\xE9emball\xE9e|80|1|5.4|5.3
+25600|Salade de c\xE9leri r\xE9moulade, pr\xE9emball\xE9e|114|0.9|3.1|10.2
+13134|Salade de fruits, crue|79|0.6|18|0.2
+26261|Salade de lentilles et saucisse fum\xE9e, pr\xE9emball\xE9e|177|7|8.9|11.8
+25610|Salade de museau de boeuf, avec sauce, pr\xE9emball\xE9e|118|11.7|0.8|7.6
+8406|Salade de museau de porc, avec sauce, pr\xE9emball\xE9e|172|8.5|0.9|14.8
+25664|Salade de pomme de terre au thon, pr\xE9emball\xE9e|124|5.6|8.1|7.7
+25609|Salade de pomme de terre \xE0 la pi\xE9montaise, pr\xE9emball\xE9e|130|4.5|8.9|8.3
+25665|Salade de pomme de terre \xE0 la saucisse, pr\xE9emball\xE9e|156|3.1|8.8|11.6
+25606|Salade de pommes de terre, faite maison|127|2.7|9.9|8.2
+25615|Salade de p\xE2tes au fromage et l\xE9gumes, avec sauce|119|4.4|13.7|4.8
+26280|Salade de p\xE2tes au jambon cru, fromage et crudit\xE9s, avec sauce, pr\xE9emball\xE9e|191|7.3|15.1|10.6
+26282|Salade de p\xE2tes au poulet et crudit\xE9s, avec sauce, pr\xE9emball\xE9e|131|5.9|13.5|5.5
+26278|Salade de p\xE2tes au poulet, fromage et crudit\xE9s, avec sauce, pr\xE9emball\xE9e|175|8.2|12.4|9.5
+26276|Salade de p\xE2tes au surimi, avec sauce, pr\xE9emball\xE9e|208|4.2|14.1|14.5
+25619|Salade de p\xE2tes aux l\xE9gumes et poisson ou viande, avec sauce, pr\xE9emball\xE9e|160|6.2|14.2|8.2
+26279|Salade de p\xE2tes aux poulet, oeuf, fromage et crudit\xE9s, avec sauce, pr\xE9emball\xE9e|167|8.2|12.4|8.7
+26263|Salade de riz au thon et l\xE9gumes, avec sauce, pr\xE9emball\xE9e|145|5.1|16.8|6
+25614|Salade de riz, appertis\xE9e|127|5.1|16.1|4.3
+25601|Salade de thon et l\xE9gumes, appertis\xE9e|117|9.2|8.1|4.7
+20295|Salade feuille de ch\xEAne, crue|11|1.1|1|0.2
+26262|Salade grecque, avec sauce, pr\xE9emball\xE9e|82|2|1.4|7.1
+20012|Salade ou chicor\xE9e fris\xE9e, crue|26|1.7|2.1|0.3
+20288|Salade sucrine, crue|17|1.1|2.6|0.1
+25604|Salade verte, crue, sans assaisonnement|14|1|1.5|0.1
+25629|Salade v\xE9g\xE9tarienne \xE0 base de boulgour et/ou quinoa et l\xE9gumes, pr\xE9emball\xE9e|168|4.1|17.4|8.3
+30350|Salami|457|17.7|2.6|41.8
+30351|Salami pur porc|446|17|0.8|41.5
+30366|Salami type danois|455|14.5|2.4|43
+12725|Salers|388|25.4|0|31.4
+20283|Salicorne (Salicornia sp.), crue|13|1|1|0.2
+20197|Salsifis noir, ou scorson\xE8re d'Espagne, cru|83|3.1|15.3|0.3
+20081|Salsifis, appertis\xE9, \xE9goutt\xE9|29|1.3|4.3|0.2
+20333|Salsifis, bouilli/cuit \xE0 l'eau|57|2.6|9.3|0.1
+20046|Salsifis, cuit|68|2.7|12.3|0.2
+20237|Salsifis, surgel\xE9, cru|41|2.3|4.7|0.2
+25558|Samossa ou samoussa ou brick au boeuf, fait maison, cuit|342|10.4|33.5|17
+25108|Samossa ou samoussa ou brick garni, pr\xE9emball\xE9, cuit|230|9.3|16.5|13.7
+25438|Samoussa ou samossa ou brick garni, fait maison, cuit|187|12.2|8.5|11.5
+27024|Sandre, cru|87|18.3|1.1|1.1
+25522|Sandwich (aliment moyen)|280|12.4|30.3|11.7
+25543|Sandwich baguette (aliment moyen)|293|11.7|33.2|12.1
+25518|Sandwich baguette, camembert beurre, fait maison|341|11.9|34.8|16.7
+25640|Sandwich baguette, camembert beurre, vente \xE0 emporter|303|11.4|32.9|13.7
+25530|Sandwich baguette, crudit\xE9s diverses mayonnaise|224|6.5|30.6|7.9
+25531|Sandwich baguette, dinde crudit\xE9s mayonnaise|257|12.4|31.2|8.8
+25517|Sandwich baguette, jambon beurre, fait maison|285|11.6|35.1|10.5
+25633|Sandwich baguette, jambon beurre, vente \xE0 emporter|254|10.4|38.8|6
+25521|Sandwich baguette, jambon emmental beurre|298|13.4|30.2|13.2
+25485|Sandwich baguette, jambon emmental, pr\xE9emball\xE9|284|12.7|27.9|12.9
+25634|Sandwich baguette, jambon emmental, vente \xE0 emporter|263|12|34.5|8.2
+25475|Sandwich baguette, jambon, oeuf, crudit\xE9s, beurre|225|10.1|31.7|6
+25535|Sandwich baguette, merguez ketchup moutarde|289|13.1|32.7|11.4
+25532|Sandwich baguette, oeuf crudit\xE9s mayonnaise|249|8.5|31.6|9.5
+25533|Sandwich baguette, porc crudit\xE9s mayonnaise|272|12|31.2|10.6
+25476|Sandwich baguette, poulet crudit\xE9s mayonnaise, fait maison|263|10.4|34.9|8.5
+25638|Sandwich baguette, poulet crudit\xE9s mayonnaise, vente \xE0 emporter|223|10.3|29.7|6.7
+25663|Sandwich baguette, poulet crudit\xE9s, pr\xE9emball\xE9|216|9|28.2|7
+25519|Sandwich baguette, p\xE2t\xE9 cornichons|304|10.1|33.5|13.9
+25536|Sandwich baguette, salami beurre|381|12.5|33.9|21.4
+25520|Sandwich baguette, saucisson beurre, fait maison|374|13.7|35.2|19.4
+25639|Sandwich baguette, saucisson beurre, vente \xE0 emporter|293|10.4|36.9|11.3
+25488|Sandwich baguette, saumon fum\xE9 beurre|268|11.5|41.7|5.6
+25431|Sandwich baguette, thon crudit\xE9s mayonnaise, fait maison|275|10.3|32.1|11.3
+25632|Sandwich baguette, thon crudit\xE9s mayonnaise, vente \xE0 emporter|232|9.3|28.8|8.5
+25490|Sandwich baguette, thon ma\xEFs crudit\xE9s, pr\xE9emball\xE9|193|8.9|23.9|6
+25429|Sandwich grec ou kebab, baguette, crudit\xE9s|272|15|29.9|9.8
+25428|Sandwich grec ou kebab, pita, crudit\xE9s|232|15.2|17|10.9
+25645|Sandwich pain de mie complet, bacon crudit\xE9s, pr\xE9emball\xE9|257|9.3|25.8|12.4
+25654|Sandwich pain de mie complet, jambon crudit\xE9s, pr\xE9emball\xE9|197|8.5|22.4|7.6
+25653|Sandwich pain de mie complet, jambon fromage crudit\xE9s, pr\xE9emball\xE9|227|9.8|22.9|9.9
+25576|Sandwich pain de mie complet, jambon fromage, pr\xE9emball\xE9|240|11.2|23.8|10.5
+25652|Sandwich pain de mie complet, jambon oeuf crudit\xE9s, pr\xE9emball\xE9|213|9|25.6|7.7
+25599|Sandwich pain de mie complet, jambon, pr\xE9emball\xE9|246|10.1|26.3|10.5
+25577|Sandwich pain de mie complet, poulet crudit\xE9s, pr\xE9emball\xE9|199|8.8|23|7.4
+25662|Sandwich pain de mie complet, poulet, pr\xE9emball\xE9|229|11.2|25.3|8.5
+25641|Sandwich pain de mie complet, saucisson ou rosette, pr\xE9emball\xE9|336|11.9|26.3|19.5
+25651|Sandwich pain de mie complet, saumon fum\xE9, pr\xE9emball\xE9|206|8.6|24.1|7.7
+25575|Sandwich pain de mie complet, thon crudit\xE9s, pr\xE9emball\xE9|207|9.5|24.3|7.3
+25650|Sandwich pain de mie complet, thon oeuf crudit\xE9s, pr\xE9emball\xE9|196|9.8|23.1|6.7
+25661|Sandwich pain polaire, jambon fromage, pr\xE9emball\xE9|266|10.5|27.2|12.3
+25659|Sandwich pain polaire, poulet crudit\xE9s, pr\xE9emball\xE9|218|9.8|28.1|7
+25660|Sandwich pain polaire, saumon, pr\xE9emball\xE9|238|10.7|27.2|9.1
+25655|Sandwich pain viennois, jambon oeuf crudit\xE9s, pr\xE9emball\xE9|236|9.2|26.6|9.8
+25658|Sandwich pain viennois, poulet crudit\xE9s, pr\xE9emball\xE9|234|10.1|26.4|9.3
+25657|Sandwich pain viennois, poulet oeuf crudit\xE9s, pr\xE9emball\xE9|218|9.9|27|7.3
+25656|Sandwich pain viennois, thon oeuf crudit\xE9s, pr\xE9emball\xE9|229|9.7|26.6|8.7
+25434|Sandwich panini, jambon cru mozzarella, tomates|237|14.2|25.7|8.3
+25501|Sandwich panini, trois fromages|294|17|25|14
+40600|Sang, boeuf, cru|82|19.5|0.8|0.1
+14002|Sanglier, viande crue|150|21.5|0|7.1
+14003|Sanglier, viande r\xF4tie/cuite au four|153|28.3|0|4.4
+1017|Sangria, faite maison|89|0|11|0.1
+26065|Sardine, crue|160|19.5|0|9.2
+26231|Sardine, filets sans ar\xEAtes \xE0 l'huile d'olive, appertis\xE9s, \xE9goutt\xE9s|202|23.2|1.2|11.6
+26136|Sardine, grill\xE9e/po\xEAl\xE9e|194|25.1|0|10.4
+26035|Sardine, sauce tomate, appertis\xE9e, \xE9goutt\xE9e|194|20.2|1.8|11.6
+26698|Sardine, \xE0 l'huile d'arachide, appertis\xE9e, \xE9goutt\xE9e|223|21.2|1.1|14.9
+26040|Sardine, \xE0 l'huile d'olive, appertis\xE9e, \xE9goutt\xE9e|224|23.3|0.1|14.5
+26697|Sardine, \xE0 l'huile de tournesol, appertis\xE9e, \xE9goutt\xE9e|219|23.5|0.3|13.8
+26034|Sardine, \xE0 l'huile, appertis\xE9e, \xE9goutt\xE9e|217|23.3|0.3|13.7
+9380|Sarrasin complet, cru|362|13.3|67.5|3.4
+11062|Sarriette, s\xE9ch\xE9e|264|6.7|23|5.9
+11184|Sauce (aliment moyen)|246|1.5|6.7|23.3
+11248|Sauce Caesar, pr\xE9emball\xE9e|448|1.8|7|45.7
+11163|Sauce aigre douce, pr\xE9emball\xE9e|153|0.3|37|0.2
+11240|Sauce alg\xE9rienne, pr\xE9emball\xE9e|486|1.8|14|46.8
+11167|Sauce am\xE9ricaine, pr\xE9emball\xE9e|409|1.3|10|39.8
+11243|Sauce andalouse, pr\xE9emball\xE9e|548|1.6|8|56.5
+11111|Sauce armoricaine, pr\xE9emball\xE9e|84|2.1|4|6.6
+11140|Sauce au beurre blanc, pr\xE9emball\xE9e|212|1.1|3.4|21.4
+11158|Sauce au beurre, pr\xE9emball\xE9e|192|2.2|5.2|17.9
+11300|Sauce au chocolat, pr\xE9emball\xE9e|308|2.2|62.3|5.1
+11132|Sauce au curry, chaude, pr\xE9emball\xE9e|77|1|10.6|3.2
+11247|Sauce au curry, froide, pr\xE9emball\xE9e|367|0.9|8.5|36.5
+11189|Sauce au fromage pour risotto ou p\xE2tes, pr\xE9emball\xE9e|118|3.1|4.2|9.5
+11115|Sauce au poivre vert, pr\xE9emball\xE9e|89|1.3|5.3|6.7
+11182|Sauce au poivre, chaude, pr\xE9emball\xE9e|160|1|4.8|14.8
+11212|Sauce au poivre, froide, pr\xE9emball\xE9e|472|0.7|5.8|49.3
+11191|Sauce au roquefort, pr\xE9emball\xE9e|128|2.9|4.4|10.9
+11164|Sauce au vin rouge, faite maison|64|0.8|7|2.2
+11166|Sauce au yaourt, faite maison|98|3.6|5|6.9
+11192|Sauce aux champignons et \xE0 la cr\xE8me, pr\xE9emball\xE9e|76|1.4|6.2|5
+11160|Sauce aux champignons, pr\xE9emball\xE9e|99|3.2|6.3|6.3
+11168|Sauce a\xEFoli, pr\xE9emball\xE9e|480|1.1|5.4|50.2
+11100|Sauce barbecue, pr\xE9emball\xE9e|136|0.6|30.3|0.6
+11170|Sauce basquaise ou sauce aux poivrons, pr\xE9emball\xE9e|63|1.2|7.4|2.7
+11120|Sauce bourguignonne, pr\xE9emball\xE9e|439|1.3|7.8|44.6
+11196|Sauce burger, pr\xE9emball\xE9e|427|1.3|13.2|40.4
+11102|Sauce b\xE9arnaise, pr\xE9emball\xE9e|455|0.9|4.9|47.7
+11143|Sauce b\xE9chamel au beurre, faite maison|147|3.8|9|10.6
+11101|Sauce b\xE9chamel, pr\xE9emball\xE9e|105|2.6|6.2|7.4
+11128|Sauce carbonara, pr\xE9emball\xE9e|160|5.2|4.7|12.8
+11129|Sauce chasseur, pr\xE9emball\xE9e|39|1.2|4.7|1.6
+11218|Sauce chaude (aliment moyen)|123|2.7|7.7|8.7
+11244|Sauce cocktail, pr\xE9emball\xE9e|572|1.3|9.2|58.7
+11198|Sauce crudit\xE9s ou sauce salade, all\xE9g\xE9e en mati\xE8re grasse, pr\xE9emball\xE9e|160|0.8|6.7|14.3
+11187|Sauce crudit\xE9s ou sauce salade, pr\xE9emball\xE9e|303|0.6|6.2|30.5
+11223|Sauce d'hu\xEEtre, pr\xE9emball\xE9e|51|1.4|10.6|0.2
+11213|Sauce froide (aliment moyen)|318|0.8|6.2|31.9
+11199|Sauce grand veneur, pr\xE9emball\xE9e|103|1.5|8.4|7
+11105|Sauce hollandaise, pr\xE9emball\xE9e|197|1.2|3.2|19.8
+11202|Sauce indienne type tandoori ou tikka masala, pr\xE9emball\xE9e|87|2.6|14.3|1.7
+11203|Sauce kebab, pr\xE9emball\xE9e|433|1.2|6.9|44.1
+11121|Sauce mad\xE8re, pr\xE9emball\xE9e|38|0.6|3.6|2.2
+11157|Sauce moutarde, pr\xE9emball\xE9e|233|1.7|4.7|22.8
+11194|Sauce nuoc m\xE2m ou sauce au poisson, pr\xE9emball\xE9e|81|9.3|10.9|0
+11210|Sauce pesto rosso, pr\xE9emball\xE9e|305|4.8|8.6|27
+11179|Sauce pesto, pr\xE9emball\xE9e|370|3.9|6.6|35.4
+11245|Sauce pommes frites, pr\xE9emball\xE9e|330|0.8|10.3|31.6
+11217|Sauce pour nems \xE0 base de nuoc-mam dilu\xE9, pr\xE9emball\xE9e|132|1.4|31.2|0.2
+11205|Sauce rouille, pr\xE9emball\xE9e|551|0.6|2.7|59.8
+11246|Sauce samoura\xEF, pr\xE9emball\xE9e|523|1.1|5.1|55.2
+11216|Sauce soja sucr\xE9e, pr\xE9emball\xE9e|171|2.9|39.5|0.2
+11104|Sauce soja, pr\xE9emball\xE9e|40|7.2|1.7|0.2
+11051|Sauce tartare, pr\xE9emball\xE9e|500|0.9|5.1|52.7
+11301|Sauce teriyaki, pr\xE9emball\xE9e|88|5.9|16|0
+11208|Sauce tomate au fromage, pr\xE9emball\xE9e|180|3.9|8.1|14.2
+11177|Sauce tomate aux champignons, pr\xE9emball\xE9e|68|1.8|7.8|2.7
+11107|Sauce tomate aux oignons, pr\xE9emball\xE9e|79|1.5|7.7|4.2
+11178|Sauce tomate aux olives, pr\xE9emball\xE9e|110|1.4|7.5|7.3
+11207|Sauce tomate aux petits l\xE9gumes, pr\xE9emball\xE9e|67|1.5|7.6|2.9
+25525|Sauce tomate cuisin\xE9e pour pizza|42|2|4.7|0.8
+11114|Sauce tomate \xE0 la viande ou sauce bolognaise, pr\xE9emball\xE9e|94|4.2|7.3|4.8
+11110|Sauce vinaigrette (50 \xE0 75% d'huile), pr\xE9emball\xE9e|475|0.6|2.9|51
+11109|Sauce vinaigrette all\xE9g\xE9e en mati\xE8re grasse (25 \xE0 50% d'huile), pr\xE9emball\xE9e|251|0.2|2.4|26.4
+11108|Sauce vinaigrette \xE0 l'huile d'olive (50 \xE0 75% d'huile), pr\xE9emball\xE9e|471|0.7|3|50.5
+11219|Sauce v\xE9g\xE9tale type bolognaise, aux prot\xE9ines de soja, pr\xE9emball\xE9e|68|3.6|5|3
+11302|Sauce \xE0 l'oseille, pr\xE9emball\xE9e|153|1.3|1.7|15
+11122|Sauce \xE0 l'\xE9chalote \xE0 la cr\xE8me, pr\xE9emball\xE9e|106|1.7|11.9|5.5
+11159|Sauce \xE0 la cr\xE8me|78|1.1|5.9|5.5
+11162|Sauce \xE0 la cr\xE8me aux herbes|77|1.1|5.5|5.5
+11161|Sauce \xE0 la cr\xE8me aux \xE9pices|82|1.2|6.2|5.8
+30780|Saucisse (aliment moyen)|286|17.4|1.2|23.4
+30746|Saucisse cocktail|290|12.7|1.5|25.9
+30134|Saucisse de Francfort|279|13.7|3.4|23.4
+30105|Saucisse de Montb\xE9liard, \xE0 cuire|322|17.3|1.7|27.3
+30104|Saucisse de Morteau|398|16|1.2|36.6
+30108|Saucisse de Morteau bouillie/cuite \xE0 l'eau|323|15.2|0|29.1
+30742|Saucisse de Strasbourg ou knack, \xE0 cuire|291|12.4|1.4|25.9
+30743|Saucisse de Strasbourg ou knack, \xE0 teneur r\xE9duite en sel, \xE0 cuire|284|12|1.5|25.3
+30110|Saucisse de Toulouse crue|321|13.3|0.6|29.5
+30011|Saucisse de Toulouse cuite|279|18.8|1.3|22.1
+30176|Saucisse de foie|374|11.7|0.9|35.9
+30764|Saucisse de jambon pur porc|236|15.7|4|17.5
+30130|Saucisse de volaille fa\xE7on charcuti\xE8re|239|15.6|1.1|19.1
+30131|Saucisse de volaille type knack|236|14|1.8|18.9
+1034|Saucisse de volaille type knack (contenant du soja), pr\xE9emball\xE9e|208|12.1|2.7|15.8
+30309|Saucisse s\xE8che|460|27.3|4|37.1
+25232|Saucisse v\xE9g\xE9tale au bl\xE9 ou seitan, pr\xE9emball\xE9|250|29.1|7.5|10.5
+20337|Saucisse v\xE9g\xE9tale au tofu (convient aux v\xE9ganes ou v\xE9g\xE9taliens), pr\xE9emball\xE9e|228|14.6|5.7|16.3
+30707|Saucisson brioch\xE9, cuit|303|14.7|20.9|17.4
+30801|Saucisson de cheval type cervelas|244|14.2|1.4|20
+30701|Saucisson pur porc cuit|322|13.8|1.3|29
+30300|Saucisson sec|418|24.2|5.5|33.1
+30314|Saucisson sec all\xE9g\xE9 en mati\xE8re grasse|286|34.6|1.6|15.7
+30311|Saucisson sec aux noix et/ou noisettes|477|27.7|1.8|39.7
+30308|Saucisson sec de Lyon pur porc|255|12.8|0.8|22
+30301|Saucisson sec pur porc|417|28.7|1.8|32.3
+30302|Saucisson sec pur porc, qualit\xE9 sup\xE9rieure|368|27.7|2.1|27.6
+30700|Saucisson \xE0 l'ail|276|15|0.6|23.6
+11069|Sauge, fra\xEEche|35|4|1|0.2
+11037|Sauge, s\xE9ch\xE9e|320|10.6|20.4|12.8
+26223|Saumon argent\xE9 du Pacifique (coho), cru|147|21.4|0|6.8
+25210|Saumon farci, pr\xE9emball\xE9|227|18.8|0.4|16.2
+26037|Saumon fum\xE9|184|22.2|0.1|10.5
+25992|Saumon fum\xE9, aux cinq baies|199|22.6|1.4|11.4
+25993|Saumon fum\xE9, \xE0 l'aneth et au citron|201|21.2|0.4|12.8
+25077|Saumon sauce \xE0 l'oseille, pr\xE9emball\xE9|157|9.5|8.2|9.5
+26119|Saumon, appertis\xE9, \xE9goutt\xE9|144|21|4.9|4.5
+26038|Saumon, cuit \xE0 la vapeur|199|23|0.9|11.5
+25996|Saumon, cuit, sans pr\xE9cision (aliment moyen)|205|23.2|0.6|12.2
+26229|Saumon, grill\xE9/po\xEAl\xE9|223|25.5|0|13.5
+26161|Saumon, sauvage, cru|166|21|0|9.2
+26695|Saumon, sauvage, fum\xE9|121|23.6|0|2.9
+26217|Saumon, \xE9levage, bouilli/cuit \xE0 l'eau|193|25|0|10.3
+26036|Saumon, \xE9levage, cru|193|20.5|0|12.4
+26211|Saumon, \xE9levage, cuit au micro-onde|200|24.2|0|11.4
+26696|Saumon, \xE9levage, fum\xE9|188|22.1|0.1|11
+26230|Saumon, \xE9levage, r\xF4ti/cuit au four|214|22.1|1|13.5
+26111|Saupe, crue|96|18|0.5|2.5
+20090|Scarole, crue|20|1.4|2|0.2
+10016|Seiche, crue|76|16.2|0.5|1.1
+9390|Seigle complet, cru|332|11.1|60.8|1.6
+25598|Seitan, pr\xE9emball\xE9|134|20.6|6.7|2.5
+11044|Sel au c\xE9leri|49|1.8|4.1|2.5
+11096|Sel blanc alimentaire, iod\xE9, fluor\xE9 \xE0 25 mg /100 g (marin, ignig\xE8ne ou gemme)|0|0|0|0
+11058|Sel blanc alimentaire, iod\xE9, non fluor\xE9 (marin, ignig\xE8ne ou gemme)|0|0|0|0
+11017|Sel blanc alimentaire, non iod\xE9, non fluor\xE9 (marin, ignig\xE8ne ou gemme)|0|0|0|0
+11083|Sel marin gris, non iod\xE9, non fluor\xE9|0|0|0|0
+12845|Selles-sur-Cher (fromage de ch\xE8vre)|289|18.4|1.2|23.5
+39218|Semoule au lait, rayon frais|132|3.3|18.9|4.7
+9610|Semoule de bl\xE9 dur, crue|350|13|69.8|1.3
+9685|Semoule ou graine de couscous compl\xE8te, cuite, sans sel ajout\xE9|142|4.7|26.8|1
+9686|Semoule ou graine de couscous semi-compl\xE8te, cuite, sans sel ajout\xE9|170|6.1|32.4|1
+9683|Semoule ou graine de couscous, cuite, sans sel ajout\xE9|164|6.4|31|0.9
+31034|Sirop d'\xE9rable|269|0|67.2|0.1
+20919|Sirop l\xE9ger pour fruits appertis\xE9s au sirop|59|0.3|14.3|0.2
+20924|Sirop l\xE9ger pour poire appertis\xE9e|58|0.2|14.6|0.1
+20918|Sirop pour fruits appertis\xE9s au sirop|73|0.2|17.7|0.2
+18017|Sirop \xE0 diluer, sucr\xE9|252|0.2|62.5|0.2
+2500|Smoothie, sans pr\xE9cision sur la teneur en fruits et les ingr\xE9dients autres que fruits|60|0.6|12.9|0.3
+12356|Snack pour enfants \xE0 base de fromage fondu et de gressins|298|9.6|24|17.9
+20901|Soja, graine enti\xE8re|441|40|20.9|19.9
+26200|Sole tropicale ou sole-langue, crue|70|15.7|0.5|0.6
+26061|Sole, bouillie/cuite \xE0 l'eau|69|15|0|1
+26058|Sole, crue|77|18|0|0.6
+26059|Sole, cuite \xE0 la vapeur|95|20.3|0|1.5
+26062|Sole, frite|72|15.8|0|1
+26248|Sole, grill\xE9e/po\xEAl\xE9e|94|23.6|0|0.2
+26060|Sole, r\xF4tie/cuite au four|78|15.7|0|1.7
+9640|Son d'avoine|361|16.8|50.6|6.5
+9621|Son de bl\xE9|270|14.7|22.7|3.9
+9641|Son de ma\xEFs|226|8.4|6.7|0.9
+9643|Son de riz|398|14|28|20.9
+31013|Sorbet, b\xE2tonnet|103|0.2|24.8|0.3
+39528|Sorbet, c\xF4ne|216|1.8|38.2|5.8
+39524|Sorbet, en bac|122|0.4|28.7|0.6
+39525|Sorbet, pot individuel|126|0.5|28.4|1
+9360|Sorgho complet, cru|349|10.6|65.4|3.5
+25020|Souffl\xE9 au fromage|185|10.9|4.8|13.4
+25969|Soupe (aliment moyen)|40|1.4|4.8|1.4
+25976|Soupe asiatique, avec poulet et p\xE2tes, pr\xE9emball\xE9e \xE0 r\xE9chauffer|68|4|6.3|2.8
+25923|Soupe asiatique, avec p\xE2tes, d\xE9shydrat\xE9e reconstitu\xE9e|38|1.1|5.7|1.1
+25955|Soupe asiatique, avec p\xE2tes, pr\xE9emball\xE9e \xE0 r\xE9chauffer|34|1.3|4.1|1.2
+25975|Soupe au boeuf et aux vermicelles, d\xE9shydrat\xE9e reconstitu\xE9e|23|0.9|4.3|0.1
+25957|Soupe au cresson, d\xE9shydrat\xE9e reconstitu\xE9e|25|0.4|4|0.8
+25958|Soupe au cresson, pr\xE9emball\xE9e \xE0 r\xE9chauffer|34|1|5.4|0.8
+25917|Soupe au pistou, d\xE9shydrat\xE9e reconstitu\xE9e|27|1|4.8|0.3
+25953|Soupe au pistou, pr\xE9emball\xE9e \xE0 r\xE9chauffer|53|1.9|3.9|2.8
+25954|Soupe au potiron, d\xE9shydrat\xE9e reconstitu\xE9e|36|0.7|5|1.3
+25945|Soupe au potiron, pr\xE9emball\xE9e \xE0 r\xE9chauffer|36|0.7|4.5|1.5
+25932|Soupe aux asperges, d\xE9shydrat\xE9e reconstitu\xE9e|37|0.8|5.4|1.3
+25968|Soupe aux asperges, pr\xE9emball\xE9e \xE0 r\xE9chauffer|58|1.5|3.8|3.8
+25936|Soupe aux champignons, d\xE9shydrat\xE9e reconstitu\xE9e|38|0.7|4.9|1.7
+25912|Soupe aux champignons, pr\xE9emball\xE9e \xE0 r\xE9chauffer|40|0.9|4.1|2.1
+25934|Soupe aux c\xE9r\xE9ales et aux l\xE9gumes, d\xE9shydrat\xE9e reconstitu\xE9e|48|1.4|6.8|1.4
+25900|Soupe aux lentilles, pr\xE9emball\xE9e \xE0 r\xE9chauffer|63|3.2|7.6|1.9
+25962|Soupe aux l\xE9gumes avec fromage, pr\xE9emball\xE9e \xE0 r\xE9chauffer|46|1.3|4.8|2.3
+25973|Soupe aux l\xE9gumes et aux vermicelles, d\xE9shydrat\xE9e reconstitu\xE9e|36|0.8|6.2|0.8
+25974|Soupe aux l\xE9gumes et aux vermicelles, pr\xE9emball\xE9e \xE0 r\xE9chauffer|37|1.1|5.4|1
+25905|Soupe aux l\xE9gumes vari\xE9s, d\xE9shydrat\xE9e reconstitu\xE9e|36|0.8|5.7|0.9
+25903|Soupe aux l\xE9gumes vari\xE9s, pr\xE9emball\xE9e \xE0 r\xE9chauffer|37|0.8|4.5|1.4
+25964|Soupe aux l\xE9gumes verts, d\xE9shydrat\xE9e reconstitu\xE9e|32|0.6|4.8|1.1
+25963|Soupe aux l\xE9gumes verts, pr\xE9emball\xE9e \xE0 r\xE9chauffer|35|1.1|4|1.4
+25925|Soupe aux poireaux et pommes de terre, d\xE9shydrat\xE9e reconstitu\xE9e|36|0.8|4.9|1.4
+25907|Soupe aux poireaux et pommes de terre, pr\xE9emball\xE9e \xE0 r\xE9chauffer|37|0.9|5.1|1.2
+25965|Soupe aux pois cass\xE9s, pr\xE9emball\xE9e \xE0 r\xE9chauffer|49|2.5|5.7|1.5
+25915|Soupe chorba frik, \xE0 base de viande et de frik|63|3.8|5.4|2.5
+25919|Soupe de poissons et/ou crustac\xE9s, d\xE9shydrat\xE9e reconstitu\xE9e|41|0.9|5.7|1.5
+25904|Soupe de poissons et/ou crustac\xE9s, pr\xE9emball\xE9e \xE0 r\xE9chauffer|50|4.1|2.7|2.4
+25967|Soupe froide type gaspacho ou gazpacho, pr\xE9emball\xE9e|40|0.8|3.2|2.3
+25924|Soupe marocaine, d\xE9shydrat\xE9e reconstitu\xE9e|40|2.1|6.4|0.5
+25956|Soupe minestrone, d\xE9shydrat\xE9e reconstitu\xE9e|32|1.1|5.6|0.4
+25916|Soupe minestrone, pr\xE9emball\xE9e \xE0 r\xE9chauffer|46|1.5|5|1.9
+25972|Soupe miso, d\xE9shydrat\xE9e reconstitu\xE9e|16|1.2|2.4|0.3
+20252|Soupe pour b\xE9b\xE9 l\xE9gumes et pomme de terre|38|1|5.9|0.9
+20253|Soupe pour b\xE9b\xE9 l\xE9gumes, c\xE9r\xE9ales et lait|60|1.5|7.2|2.5
+25942|Soupe \xE0 l'oignon, d\xE9shydrat\xE9e reconstitu\xE9e|19|0.5|3.4|0.4
+25910|Soupe \xE0 l'oignon, pr\xE9emball\xE9e \xE0 r\xE9chauffer|61|1.6|4.3|3.8
+25913|Soupe \xE0 la carotte, pr\xE9emball\xE9e \xE0 r\xE9chauffer|36|0.7|4|1.6
+25949|Soupe \xE0 la tomate et aux vermicelles, d\xE9shydrat\xE9e reconstitu\xE9e|28|0.8|5.4|0.3
+25933|Soupe \xE0 la tomate et aux vermicelles, pr\xE9emball\xE9e \xE0 r\xE9chauffer|38|1.2|6.1|0.8
+25935|Soupe \xE0 la tomate, d\xE9shydrat\xE9e reconstitu\xE9e|40|1|6.5|1
+25914|Soupe \xE0 la tomate, pr\xE9emball\xE9e \xE0 r\xE9chauffer|36|0.8|5.9|0.9
+25928|Soupe \xE0 la volaille et aux l\xE9gumes, d\xE9shydrat\xE9e reconstitu\xE9e|27|1|4.6|0.4
+25901|Soupe \xE0 la volaille et aux l\xE9gumes, pr\xE9emball\xE9e \xE0 r\xE9chauffer|31|3.1|2.6|0.8
+25950|Soupe \xE0 la volaille et aux vermicelles, d\xE9shydrat\xE9e reconstitu\xE9e|21|0.8|3.9|0.2
+25908|Soupe \xE0 la volaille et aux vermicelles, pr\xE9emball\xE9e \xE0 r\xE9chauffer|23|1.2|3.3|0.6
+11086|Spiruline (Spirulina sp.), s\xE9ch\xE9e ou d\xE9shydrat\xE9e|374|60.4|17.7|6.3
+20982|Spiruline (algue), fra\xEEche, crue|36|5.9|2|0.4
+26173|Sprat, cru|189|19.8|0.6|11.9
+25169|Sp\xE9cialit\xE9 chinoise type bouch\xE9e \xE0 la vapeur, pr\xE9emball\xE9e, cuite|149|5.9|28|1.4
+19434|Sp\xE9cialit\xE9 culinaire \xE0 base de cr\xE8me et d'aromates 19% MG, \xE0 cuisiner|195|3|3|19
+19435|Sp\xE9cialit\xE9 culinaire \xE0 base de cr\xE8me l\xE9g\xE8re et d'aromates 12% MG, \xE0 cuisiner|128|3|2|12
+13208|Sp\xE9cialit\xE9 de fruits divers, sucr\xE9e (m\xE9lange chairs et/ou pur\xE9es de fruits, mais toujours avec autre ingr\xE9dient), pr\xE9emball\xE9e, rayon frais|79|0.4|18.2|0.2
+13215|Sp\xE9cialit\xE9 de fruits, tout type de fruits, (m\xE9lange chairs et/ou pur\xE9es de fruits, mais toujours avec autre ingr\xE9dient), sans pr\xE9cision sur la teneur en sucres ni sur le rayon (aliment moyen)|73|0.3|16.5|0.4
+13174|Sp\xE9cialit\xE9 de fruits, tout type de fruits, sans sucres ajout\xE9s (m\xE9lange chairs et/ou pur\xE9es de fruits, mais toujours avec autre ingr\xE9dient), pr\xE9emball\xE9e, rayon ambiant|58|0.3|12.7|0.4
+13209|Sp\xE9cialit\xE9 de fruits, tout type de fruits, sans sucres ajout\xE9s (m\xE9lange chairs et/ou pur\xE9es de fruits, mais toujours avec autre ingr\xE9dient), pr\xE9emball\xE9e, rayon frais|56|0.4|12.2|0.3
+13154|Sp\xE9cialit\xE9 de fruits, tout type de fruits, sucr\xE9e (m\xE9lange chairs et/ou pur\xE9es de fruits, mais toujours avec autre ingr\xE9dient), pr\xE9emball\xE9e, rayon ambiant|73|0.3|16.5|0.4
+12355|Sp\xE9cialit\xE9 fromag\xE8re fondante au fromage blanc et aux noix|311|11|2.5|28.5
+12302|Sp\xE9cialit\xE9 fromag\xE8re fondue aromatis\xE9e en cubes pour l\u2019ap\xE9ritif (cubes de fromage fondu au lait de vache)|251|12.2|5.6|19.9
+12054|Sp\xE9cialit\xE9 fromag\xE8re non affin\xE9e en coque, enrichie en vitamines|242|5.4|3.5|22.9
+19686|Sp\xE9cialit\xE9 laiti\xE8re ou dessert lact\xE9, aromatis\xE9, \xE0 faible teneur en mati\xE8re grasse, sucr\xE9, avec \xE9dulcorants, rayon frais|76|3.7|11.9|1.1
+19724|Sp\xE9cialit\xE9 laiti\xE8re riche en prot\xE9ines, nature|74|9.1|3.5|2.7
+19669|Sp\xE9cialit\xE9 laiti\xE8re riche en prot\xE9ines, sur lit de fruits, sucr\xE9e|98|7.3|11.5|2.3
+1029|Sp\xE9cialit\xE9 v\xE9g\xE9tale type fromage en tranche ou r\xE2p\xE9, sans soja, pr\xE9emball\xE9e|271|0.2|21.2|20.1
+1027|Sp\xE9cialit\xE9 v\xE9g\xE9tale type fromage \xE0 tartiner, au soja, pr\xE9emball\xE9e|174|12.8|1.1|13.1
+1028|Sp\xE9cialit\xE9 v\xE9g\xE9tale type fromage, \xE0 la noix de cajou, pr\xE9emball\xE9e|441|14.5|15.2|35.3
+1031|Sp\xE9cialit\xE9 v\xE9g\xE9tale type p\xE2t\xE9, pr\xE9emball\xE9e|197|3.6|9.4|15.4
+19433|Sp\xE9cialit\xE9 \xE0 base de cr\xE8me l\xE9g\xE8re 4% MG environ, fluide ou \xE9paisse|73|3.2|5.3|4.3
+19432|Sp\xE9cialit\xE9 \xE0 base de cr\xE8me l\xE9g\xE8re 4-5% MG, fluide ou \xE9paisse|75|3|4.5|5
+18220|Sp\xE9cialit\xE9 \xE0 diluer au citron pour boissons ou usages culinaires, sans sucres ajout\xE9s|18|0.2|1|0
+24009|Sp\xE9culoos|476|5.6|71.2|18.1
+42000|Substitut de repas hypocalorique, cr\xE8me dessert|89|6.3|9.3|2.8
+42004|Substitut de repas hypocalorique, poudre reconstitu\xE9e avec lait \xE9cr\xE9m\xE9|79|6|9.3|1.7
+42005|Substitut de repas hypocalorique, poudre reconstitu\xE9e avec lait \xE9cr\xE9m\xE9, type milkshake|87|6.1|10.1|2.3
+42003|Substitut de repas hypocalorique, pr\xEAt \xE0 boire|88|6.7|9.8|2.5
+31016|Sucre blanc|399|0|99.7|0
+31017|Sucre roux|393|0.1|98.1|0
+31044|Sucre vanill\xE9|397|0.1|98.6|0.3
+26046|Surimi, b\xE2tonnets, tranche ou r\xE2p\xE9 saveur crabe|117|7.5|11.8|4.3
+26239|Surimi, fourr\xE9 au fromage frais|148|6.6|9.2|9.3
+25456|Sushi ou maki aux produits de la mer|171|6.7|26.9|3.7
+26210|S\xE9baste du nord ou grand s\xE9baste, ou dorade s\xE9baste, ou daurade s\xE9baste, crue|90|18.8|0|1.6
+15010|S\xE9same, graine|606|20.9|12.8|49.7
+15035|S\xE9same, graine d\xE9cortiqu\xE9e|620|24.1|10.3|51
+15038|S\xE9same, grill\xE9, graine d\xE9cortiqu\xE9e|582|20|9.1|48
+26269|Taboul\xE9 ou salade de semoule au poulet, pr\xE9emball\xE9|176|5.9|20.1|7.5
+25608|Taboul\xE9 ou salade de semoule aux l\xE9gumes, pr\xE9emball\xE9|179|4.9|23.7|6.7
+26133|Tacaud, cru|81|19.7|0|0.3
+15203|Tahin ou pur\xE9e de s\xE9same|631|20.3|13.8|53.4
+25159|Tajine de mouton, pr\xE9emball\xE9|131|12.8|4.5|6.8
+25204|Tajine de poulet, pr\xE9emball\xE9|127|7.5|14.4|3.7
+11043|Tapenade, pr\xE9emball\xE9e|229|1.9|3.3|21.9
+4000|Tapioca ou perles du Japon, cru|354|0.2|87.8|0
+8290|Tarama, au saumon fum\xE9, pr\xE9emball\xE9|501|7.7|4.7|50
+8293|Tarama, aux oeufs de cabillaud, pr\xE9emball\xE9|518|6.1|4|53
+53200|Taro, tubercule, cru|105|1.5|22.4|0.2
+53201|Taro, tubercule, cuit|131|0.5|29.5|0.1
+23497|Tarte au chocolat, fabrication artisanale|469|5.9|40.9|30.7
+23485|Tarte au citron|319|5.6|43.1|13.6
+25444|Tarte au fromage, pr\xE9emball\xE9e|271|9.4|20|16.7
+25623|Tarte au maroilles ou flamiche au maroilles, pr\xE9emball\xE9e|318|14|23|18.3
+25555|Tarte au saumon, pr\xE9emball\xE9e|251|8.4|24.2|13.2
+23494|Tarte aux abricots|285|3.2|41|10.7
+23491|Tarte aux fraises, artisanale|318|3.2|31|19.8
+23479|Tarte aux fruits et cr\xE8me p\xE2tissi\xE8re|205|2.9|30|7.7
+23495|Tarte aux fruits rouges|231|3.5|36.5|6.9
+25417|Tarte aux l\xE9gumes, pr\xE9emball\xE9e|216|5|21.8|11.7
+25564|Tarte aux noix de Saint-Jacques, pr\xE9emball\xE9e|222|7.2|21.7|11.5
+24663|Tarte aux poires amandine|310|4.9|37.7|14.9
+23481|Tarte normande aux pommes (garniture farine, oeufs, cr\xE8me, sucre, calvados), artisanale|313|4.4|38.7|15
+25573|Tarte ou quiche sal\xE9e (aliment moyen)|268|8|24.3|15.1
+23498|Tarte ou tartelette aux fruits (aliment moyen)|245|3.2|34.1|10
+23490|Tarte ou tartelette aux pommes|227|2.5|32.7|8.8
+25553|Tarte ou tourte aux poireaux, pr\xE9emball\xE9e|229|5.3|20.9|13.3
+23496|Tarte tatin aux pommes|245|1.8|38.1|9.2
+25529|Tarte \xE0 l'oignon, pr\xE9emball\xE9e|280|7|23.5|17.2
+25454|Tarte \xE0 la proven\xE7ale, pr\xE9emball\xE9e|224|5.3|21.8|12.5
+25561|Tarte \xE0 la tomate, pr\xE9emball\xE9e|225|6|23.4|11.6
+26267|Tarte \xE9pinard ch\xE8vre, pr\xE9emball\xE9e|233|6.7|21.3|13.1
+25137|Tartiflette (pommes de terre, reblochon, lardons\u2026), pr\xE9emball\xE9e|161|6|13.5|8.9
+7410|Tartine craquante extrud\xE9e, classique|385|9.9|75.8|3.6
+7414|Tartine craquante extrud\xE9es, source ou riche en fibres|376|10.8|71.3|3.5
+7412|Tartine craquante, extrud\xE9e et grill\xE9e, fourr\xE9e au chocolat|445|7.9|65.4|15.6
+7413|Tartine craquante, extrud\xE9e et grill\xE9e, fourr\xE9e aux fruits|372|4.6|74.9|5.1
+7359|Tartine croustillante au seigle, source ou riche en fibres|342|10.2|57.4|3
+20917|Tempeh|157|17.6|7.9|4.7
+8232|Terrine de canard|322|13.2|5.6|27.1
+8292|Terrine de fruits de mer (par ex. de Saint-Jacques), avec ou sans poisson, pr\xE9emball\xE9e|190|9.1|7.9|13.3
+8242|Terrine de lapin|266|19|6.4|18
+8291|Terrine de poisson, pr\xE9emball\xE9e|205|9|4.2|16.7
+8296|Terrine ou mousse de l\xE9gumes, premball\xE9e|140|6.7|5.5|9.6
+26181|Thon albacore, au naturel, appertis\xE9, \xE9goutt\xE9|127|24.8|3.7|1.5
+26064|Thon albacore, cru|112|25|1|0.9
+26076|Thon germon ou thon blanc, cru|121|27.2|0|1.4
+26077|Thon germon ou thon blanc, cuit \xE0 la vapeur sous pression|165|30|0|5.1
+26179|Thon germon ou thon blanc, \xE0 l'huile d'olive, appertis\xE9, \xE9goutt\xE9|192|31.3|1|7
+26068|Thon listao ou bonite \xE0 ventre ray\xE9, cru|97|22|0|1
+26069|Thon rouge, cru|157|23.3|0.6|6.8
+26180|Thon \xE0 l'huile de tournesol, entier, appertis\xE9, \xE9goutt\xE9|206|23.3|0.8|12.2
+26245|Thon \xE0 l'huile de tournesol, miettes, appertis\xE9es, \xE9goutt\xE9es|227|23.4|0|14.8
+26242|Thon \xE0 la tomate, miettes, appertis\xE9es, \xE9goutt\xE9es|140|13|4.3|7.7
+26039|Thon, au naturel, appertis\xE9, \xE9goutt\xE9|143|26.8|0|3.9
+26053|Thon, cru|155|24|2.7|5.4
+26041|Thon, r\xF4ti/cuit au four|136|29.9|0|1.8
+26243|Thon, \xE0 la catalane ou \xE0 l'escab\xE8che (sauce tomate), appertis\xE9|149|12|6|8.6
+11070|Thym, frais|107|5.6|10.5|1.7
+11038|Thym, s\xE9ch\xE9|285|9.1|26.9|7.4
+18020|Th\xE9 infus\xE9, sans sucres ajout\xE9s|0|0.1|0|0
+18154|Th\xE9 noir, infus\xE9, sans sucres ajout\xE9s|1|0|0.3|0
+18155|Th\xE9 vert, infus\xE9, sans sucres ajout\xE9s|5|0|1.1|0
+18076|Th\xE9, feuille|232|19.4|6.3|2
+26268|Tielle s\xE9toise, pr\xE9emball\xE9e|285|8.5|29.4|14.4
+27019|Tilapia, cru|92|18.1|0|2.1
+19698|Tiramisu au caf\xE9, rayon frais|242|4.2|30.2|9.8
+19699|Tiramisu aux fruits, rayon frais|220|3.6|32.1|8.3
+18022|Tisane infus\xE9e ou infusion, sans sucres ajout\xE9s|1|0|0.2|0
+7399|Toast ou pain grill\xE9 brioch\xE9 aux raisins secs, tranches, pr\xE9emball\xE9|405|11.8|74.3|5.9
+25523|Toasts ou canap\xE9s sal\xE9s, garnitures diverses, pr\xE9emball\xE9s|251|9.1|22.4|13.3
+20912|Tofu fum\xE9, pr\xE9emball\xE9|164|16.4|2.9|9.5
+20904|Tofu nature, pr\xE9emball\xE9|147|14.7|2.9|8.5
+20906|Tofu soyeux, pr\xE9emball\xE9|54|5|1.5|2.9
+20172|Tomate cerise, crue|32|1.3|5.6|0.2
+20192|Tomate c\xF4tel\xE9e ou coeur de boeuf, crue|17|0.5|3.4|0.2
+25103|Tomate farcie, pr\xE9emball\xE9e|127|6|3|9.7
+20584|Tomate grappe, crue|20|0.5|3.7|0.2
+20276|Tomate ronde, crue|18|0.5|3.4|0.2
+20385|Tomate sans pr\xE9cision, crue (aliment moyen)|19|0.6|3.7|0.2
+20119|Tomate verte, crue|25|1.2|4|0.2
+25524|Tomate \xE0 la proven\xE7ale, fait maison|76|1.6|6.5|4.3
+20242|Tomate, chair et peau, bouillie/cuite \xE0 l'eau|17|0.9|2.8|0.1
+20358|Tomate, chair et peau, cuite (aliment moyen)|20|1|3.1|0.2
+20289|Tomate, chair et peau, r\xF4tie/cuite au four|24|1|3.5|0.4
+20169|Tomate, chair, appertis\xE9e|23|1.2|3.6|0.2
+20068|Tomate, concentr\xE9, appertis\xE9|99|4.4|17.1|0.5
+20260|Tomate, coulis, appertis\xE9 (pur\xE9e de tomates mi-r\xE9duite \xE0 11%)|46|2|7.6|0.2
+20268|Tomate, double concentr\xE9, appertis\xE9|100|3.8|19.3|0.5
+20137|Tomate, pel\xE9e, appertis\xE9e, au jus, non \xE9goutt\xE9e|22|0.8|3.1|0.2
+20048|Tomate, pel\xE9e, appertis\xE9e, \xE9goutt\xE9e|16|0.9|1.6|0.3
+20170|Tomate, pur\xE9e, appertis\xE9e|48|1.5|8.4|0.2
+12763|Tome des Bauges|381|26.1|0|30.8
+12771|Tomme ou tome de Savoie|361|23|1|29.2
+12758|Tomme ou tome de vache|364|21.1|3.4|29.4
+12773|Tomme ou tome des Pyr\xE9n\xE9es|340|21.7|0.7|27.9
+12760|Tomme ou tome, all\xE9g\xE9e en mati\xE8re grasse|240|30.4|0|13.2
+18356|Tonic ou bitter, sans pr\xE9cision sur la teneur en sucres et \xE9dulcorants (aliment moyen)|29|0|7.2|0
+18013|Tonic ou bitter, sans sucres ajout\xE9s, avec \xE9dulcorants|0|0|0.1|0
+18344|Tonic ou bitter, sucr\xE9|33|0|8.3|0
+18014|Tonic ou bitter, sucr\xE9, avec \xE9dulcorants|22|0|5.5|0
+20196|Topinambour, cru|75|2|15.8|0
+20050|Topinambour, cuit|69|1.8|14.4|0
+22510|Tortilla espagnole aux oignons (omelette aux pommes de terre et oignons), pr\xE9emball\xE9e|165|5.6|11.7|9.9
+7815|Tortilla souple (\xE0 garnir), \xE0 base de bl\xE9|320|8.8|53|7.5
+7813|Tortilla souple (\xE0 garnir), \xE0 base de ma\xEFs|316|6.7|58|5.6
+15011|Tournesol, graine|653|25.1|10.1|55.5
+15045|Tournesol, graine, grill\xE9, sal\xE9|626|25|12.7|51
+25560|Tourte au riesling (porc, riesling, champignons), pr\xE9emball\xE9e|251|10.2|23.7|12.6
+8601|Tripes \xE0 la mode de Caen (estomac et pied de boeuf, carottes\u2026), pr\xE9emball\xE9es|120|20.4|0.5|3.7
+8612|Tripes \xE0 la tomate ou \xE0 la proven\xE7ale, pr\xE9emball\xE9es|100|17.5|0.6|3.1
+40502|Tripes, boeuf, crues|82|12.1|0|3.7
+27009|Truite arc en ciel, \xE9levage, crue|132|19|0|6.2
+27015|Truite arc en ciel, \xE9levage, cuite \xE0 la vapeur|117|20|0|4.1
+27014|Truite arc en ciel, \xE9levage, r\xF4tie/cuite au four|143|21.5|0|6.3
+26092|Truite de mer, crue|114|19.6|0.8|3.6
+27007|Truite ou truite fario, cuite \xE0 la vapeur|99|19|0|2.6
+27008|Truite ou truite fario, \xE9levage, crue|133|19.3|0|6.2
+27021|Truite saumon\xE9e, crue|143|19.2|0|7.4
+26998|Truite saumon\xE9e, saut\xE9e/po\xEAl\xE9e|146|22|0|6.4
+27006|Truite, r\xF4tie/cuite au four|183|26.6|0|8.5
+27029|Truite, \xE9levage, fum\xE9e|171|22.3|3.2|7.7
+26174|Turbot, cru|86|17.9|0|1.6
+26094|Turbot, r\xF4ti/cuit au four|121|21.3|0.8|3.6
+26042|Turbot, sauvage, cru|92|17.2|0|2.5
+26201|Turbot, \xE9levage, cru|109|18.3|0|3.9
+19864|Tzatziki \xE0 base de fromage frais, pr\xE9emball\xE9|132|6.3|3|10.2
+19863|Tzatziki \xE0 base de yaourt, pr\xE9emball\xE9|138|6.1|3.8|10.9
+20158|T\xE9tragone cornue, cuite|14|1.3|1|0.2
+12764|T\xEAte de moine|415|25.5|0.5|34.5
+12848|Valen\xE7ay (fromage de ch\xE8vre)|295|18.5|0.6|24.3
+11065|Vanille, extrait alcoolique|240|0.1|2.4|0
+11098|Vanille, extrait aqueux|58|0|14.4|0
+6513|Veau, carr\xE9 cru|128|19.3|0.4|5.4
+6512|Veau, carr\xE9 grill\xE9/po\xEAl\xE9|171|28|0|6.6
+6591|Veau, collier brais\xE9 ou bouilli|233|34.9|0|10.4
+6590|Veau, collier cru|133|19.8|0|5.9
+6510|Veau, c\xF4te crue|189|18.3|0|12.9
+6511|Veau, c\xF4te grill\xE9e/po\xEAl\xE9e|156|25.1|0|6.2
+6521|Veau, escalope crue|114|20.5|0.6|3.3
+6520|Veau, escalope cuite|147|31|0|2.5
+6530|Veau, filet cru|95|20.6|0|1.4
+6531|Veau, filet r\xF4ti/cuit au four|212|24.8|0.5|12.3
+6581|Veau, jarret brais\xE9 ou bouilli|207|37.4|0|6.4
+6583|Veau, jarret cru|118|21.3|0|3.7
+6523|Veau, noix grill\xE9e/po\xEAl\xE9e|147|29.1|0|3.4
+6524|Veau, noix r\xF4tie/cuite au four|147|29.1|0|3.4
+6522|Veau, noix,crue|111|21.8|0|2.6
+6580|Veau, pied cru|184|19.1|0|12
+6540|Veau, poitrine crue|203|17.5|0|14.8
+6550|Veau, r\xF4ti cru|145|27.3|0|4
+6551|Veau, r\xF4ti cuit|143|28.1|0|3.4
+6536|Veau, steak hach\xE9 15% MG cru|208|18.2|0|15
+6535|Veau, steak hach\xE9 20% MG cru|243|16.7|0.4|19.5
+6582|Veau, t\xEAte, bouillie/cuite \xE0 l'eau|187|21|0|11.4
+6564|Veau, viande, cuite (aliment moyen)|164|29.1|0|5.2
+6563|Veau, \xE9paule brais\xE9e ou bouillie|219|36.4|0|8.1
+6560|Veau, \xE9paule crue|124|20.7|0|4.6
+6562|Veau, \xE9paule grill\xE9e/po\xEAl\xE9e|166|27.6|0|6.2
+9901|Vermicelle de riz, cuite, sans sel ajout\xE9|87|1.5|20.1|0.2
+9903|Vermicelle de soja, cuite, sans sel ajout\xE9|60|0.3|14.4|0.1
+9900|Vermicelles de riz s\xE8ches, crues|365|7.8|80.5|1
+9902|Vermicelles de soja s\xE8ches, crues|343|0.3|84.7|0.1
+11510|Vermicelles multicolores|389|1.2|95.6|0.1
+6584|Viande blanche, cuite (aliment moyen)|177|28|0.1|7.1
+6999|Viande cuite (aliment moyen)|174|27.2|0.1|7.2
+28860|Viande des Grisons|207|38.9|0.6|5.5
+25172|Viande en sauce (aliment moyen)|109|11.7|4.2|4.7
+6585|Viande rouge, cuite (aliment moyen)|170|26.3|0|7.2
+7600|Viennoiserie (aliment moyen)|385|7.9|49|17
+5210|Vin (aliment moyen)|77|0.2|1|0.1
+5201|Vin blanc mousseux|72|0.1|1.8|0
+5209|Vin blanc mousseux aromatis\xE9|84|0.2|5.1|0
+5215|Vin blanc sec|55|0.2|0.2|0
+5217|Vin cuisin\xE9 (alcool \xE9vapor\xE9)|15|0.1|3.7|0
+1006|Vin doux|148|0.2|10|0
+5216|Vin ros\xE9|69|0.1|1.4|0
+5214|Vin rouge|76|0.2|0|0.2
+11018|Vinaigre|22|0|0.9|0.1
+11091|Vinaigre balsamique|92|0.7|18|0.3
+11220|Vinaigre de vin rouge|21|0.2|0|0
+26146|Vivaneau, cru|94|20.5|0|1.3
+26147|Vivaneau, cuit|121|26.3|0|1.7
+1008|Vodka|250|0|0|0
+36900|Volaille, cuite (aliment moyen)|167|27.3|0|6.4
+36042|Volaille, viande cuite (aliment moyen)|152|27.8|0|4.4
+20999|Wakam\xE9 atlantique (Alaria esculenta), s\xE9ch\xE9 ou d\xE9shydrat\xE9|201|12.2|13.3|1.5
+1005|Whisky|252|0|0.1|0
+25648|Wrap jambon crudit\xE9s|234|8.6|25.2|10.4
+25647|Wrap poulet crudit\xE9s|222|9.6|23.6|9.2
+25646|Wrap v\xE9g\xE9tarien fromage crudit\xE9s|246|9.3|19.5|13.8
+25565|Yakitori (brochettes japonaises grill\xE9es en sauce)|172|26|9.3|3.3
+19553|Yaourt au lait de brebis, aromatis\xE9, sucr\xE9|93|4.9|9.2|3.7
+19554|Yaourt au lait de brebis, nature, 3% MG environ|66|5.5|3.5|3
+19882|Yaourt au lait de brebis, nature, 6% MG environ|99|5.3|4|6.8
+19555|Yaourt au lait de brebis, sur lit de fruits, sucr\xE9|112|4.2|15.2|3.7
+19727|Yaourt au lait de ch\xE8vre, aux fruits, sucr\xE9|100|3.8|11.6|4.3
+19556|Yaourt au lait de ch\xE8vre, nature|74|4.2|2.5|4.9
+19728|Yaourt au lait de ch\xE8vre, sur lit de fruits, sucr\xE9|107|3.8|13.2|4.4
+19682|Yaourt ou lait ferment\xE9, aromatis\xE9 ou aux fruits (aliment moyen)|88|3.2|11.9|2.6
+19671|Yaourt ou lait ferment\xE9, aromatis\xE9 ou aux fruits, 0% MG (aliment moyen)|47|4.5|6.1|0.1
+19675|Yaourt ou lait ferment\xE9, aromatis\xE9 ou aux fruits, avec \xE9dulcorants (aliment moyen)|47|4.5|6.1|0.1
+19672|Yaourt ou lait ferment\xE9, aromatis\xE9 ou aux fruits, non all\xE9g\xE9 en mati\xE8re grasse (aliment moyen)|92|3.1|12.5|2.9
+19677|Yaourt ou lait ferment\xE9, aromatis\xE9 ou aux fruits, non all\xE9g\xE9 en mati\xE8re grasse, sucr\xE9 (aliment moyen)|92|3.1|12.6|2.9
+19676|Yaourt ou lait ferment\xE9, aromatis\xE9 ou aux fruits, sucr\xE9 (aliment moyen)|92|3.1|12.6|2.9
+19559|Yaourt ou lait ferment\xE9, aromatis\xE9, 0% MG, avec \xE9dulcorants|54|5|7.7|0.1
+19574|Yaourt ou lait ferment\xE9, aromatis\xE9, 0% MG, avec \xE9dulcorants, enrichi en vitamine D|52|4.5|7.8|0.4
+19575|Yaourt ou lait ferment\xE9, aromatis\xE9, sucr\xE9|86|3.1|12.7|2.2
+19578|Yaourt ou lait ferment\xE9, aromatis\xE9, sucr\xE9, enrichi en vitamine D|71|3.1|11.7|1.1
+19577|Yaourt ou lait ferment\xE9, aromatis\xE9, \xE0 la cr\xE8me, sucr\xE9|123|2.9|13|6.6
+19580|Yaourt ou lait ferment\xE9, aux copeaux de chocolat, \xE0 la cr\xE8me, sucr\xE9|126|3.5|14.9|5.5
+19579|Yaourt ou lait ferment\xE9, aux c\xE9r\xE9ales|111|3.6|16|3.4
+19628|Yaourt ou lait ferment\xE9, aux fruits (aliment moyen)|91|3.2|11.7|3.1
+19581|Yaourt ou lait ferment\xE9, aux fruits, 0% MG, avec \xE9dulcorants|45|4.3|5.7|0.1
+19582|Yaourt ou lait ferment\xE9, aux fruits, 0% MG, avec \xE9dulcorants, enrichi en vitamine D|46|4.2|6|0.1
+19587|Yaourt ou lait ferment\xE9, aux fruits, sucr\xE9|89|3.2|12.6|2.4
+19592|Yaourt ou lait ferment\xE9, aux fruits, sucr\xE9, enrichi en vitamine D|90|3.3|12.3|2.6
+19589|Yaourt ou lait ferment\xE9, aux fruits, \xE0 la cr\xE8me, sucr\xE9|113|2.7|13.4|5.1
+19593|Yaourt ou lait ferment\xE9, nature|50|3.8|4.3|1.7
+19624|Yaourt ou lait ferment\xE9, nature ou aux fruits (aliment moyen)|73|3.6|8|2.6
+19594|Yaourt ou lait ferment\xE9, nature, 0% MG|39|4.1|4.9|0.1
+19596|Yaourt ou lait ferment\xE9, nature, 0% MG, enrichi en vitamine D|38|4.5|4.9|0.2
+19723|Yaourt ou lait ferment\xE9, nature, enrichi en vitamine D|63|4.2|4.4|2.9
+19600|Yaourt ou lait ferment\xE9, nature, sans pr\xE9cision sur teneur en mati\xE8re grasse et sucre (aliment moyen)|62|3.9|5.8|2.3
+19599|Yaourt ou lait ferment\xE9, nature, sucr\xE9|82|2.9|10.7|2.8
+19726|Yaourt ou lait ferment\xE9, nature, sucr\xE9, enrichi en vitamine D|85|3|10.9|3
+19598|Yaourt ou lait ferment\xE9, nature, \xE0 la cr\xE8me|107|3.2|3.8|8.5
+19557|Yaourt ou lait ferment\xE9, sur lit de fruits, sucr\xE9|98|4|14|2.8
+19733|Yaourt ou lait ferment\xE9, sur lit de fruits, \xE0 la cr\xE8me, sucr\xE9|126|2.5|14.2|6.5
+19862|Yaourt \xE0 la grecque aromatis\xE9, sucr\xE9|134|2.3|14.2|7.5
+19860|Yaourt \xE0 la grecque nature|103|3|3.7|8.2
+19550|Yaourt \xE0 la grecque nature, au lait de brebis|124|4.7|4.3|9.8
+19552|Yaourt \xE0 la grecque sur lit de fruits, sucr\xE9|126|2.3|14.4|6.5
+20097|\xC9chalote, crue|62|1.8|12.2|0.2
+20255|\xC9chalote, cuite|69|2.1|13.5|0.2
+20335|\xC9chalote, saut\xE9e/po\xEAl\xE9e sans mati\xE8re grasse|67|2|12.3|0.4
+23477|\xC9clair|264|5.8|31.6|11.8
+10030|\xC9crevisse, crue|68|14.8|0.8|0.6
+10031|\xC9crevisse, cuite|74|16.3|0.6|0.7
+31087|\xC9dulcorant \xE0 base d'extrait de st\xE9via|1|0.2|0.3|0.2
+11509|\xC9dulcorant \xE0 l'aspartame, en poudre|19|1|3.7|0
+31064|\xC9dulcorant \xE0 la saccharine|5|1.2|0|0
+26122|\xC9glefin, cru|76|17.3|1|0.3
+26008|\xC9glefin, cuit \xE0 la vapeur|89|20.9|0|0.6
+26126|\xC9glefin, grill\xE9/po\xEAl\xE9|85|20|0|0.6
+28911|\xC9paule de porc, cuite, choix, d\xE9couenn\xE9e d\xE9graiss\xE9e|124|18|2.8|4.5
+28924|\xC9paule de porc, cuite, standard, d\xE9couenn\xE9e d\xE9graiss\xE9e|123|13.7|2.9|6
+9001|\xC9peautre, cru|344|15.6|59.5|2.4
+26083|\xC9perlan, cru|85|17.5|0|1.7
+25026|\xC9pinard \xE0 la cr\xE8me, pr\xE9emball\xE9|57|2.5|4.1|2.9
+20060|\xC9pinard, appertis\xE9, \xE9goutt\xE9|24|2.8|0.9|0.5
+20336|\xC9pinard, bouilli/cuit \xE0 l'eau|27|3.4|0|0.7
+20059|\xC9pinard, cru|33|2.7|3.1|0.4
+20027|\xC9pinard, cuit|20|3.2|0.2|0.1
+20270|\xC9pinard, jeunes pousses pour salades, cru|17|2.1|0|0.4
+12038|\xC9poisses|286|17.3|0|24`;var ca=`36018|Blanc de poulet cuit|filet|130
+36004|Cuisse de poulet cuite
+36306|Escalope de dinde cuite|escalope|120
+6251|Steak hach\xE9 5 % cuit|steak|100
+6255|Steak hach\xE9 15 % cuit|steak|100
+6100|Entrec\xF4te grill\xE9e, partie maigre
+28203|Filet mignon de porc cuit
+28906|Jambon blanc|tranche|40
+28800|Jambon cru|tranche|15
+28720|Lardons
+30155|Merguez cuite|merguez|50
+25996|Saumon cuit|pav\xE9|125
+26037|Saumon fum\xE9|tranche|35
+26039|Thon en bo\xEEte au naturel|bo\xEEte|100
+25997|Cabillaud cuit|filet|130
+26034|Sardines \xE0 l'huile \xE9goutt\xE9es|bo\xEEte|90
+10007|Crevettes cuites
+22000|\u0152uf entier|\u0153uf|55
+22010|\u0152uf dur|\u0153uf|55
+22001|Blanc d'\u0153uf|blanc|33
+20904|Tofu nature
+9104|Riz blanc cuit
+9100|Riz blanc cru
+9103|Riz complet cuit
+9811|P\xE2tes cuites
+9810|P\xE2tes crues
+9871|P\xE2tes compl\xE8tes cuites
+9683|Semoule de couscous cuite
+9341|Quinoa cuit
+4003|Pommes de terre \xE0 l'eau
+4102|Patate douce cuite
+4032|Frites
+4018|Pur\xE9e maison
+32140|Flocons d'avoine|portion|50
+32004|Muesli|portion|50
+7001|Pain, baguette|demi-baguette|125
+7110|Pain complet|tranche|40
+7200|Pain de mie|tranche|28
+7603|Croissant|croissant|60
+7730|Pain au chocolat|pain au chocolat|70
+7815|Tortilla de bl\xE9|tortilla|60
+20360|Lentilles cuites
+20507|Pois chiches cuits
+20503|Haricots rouges cuits
+20351|Brocoli cuit
+20030|Haricots verts cuits
+20009|Carotte crue|carotte|80
+20385|Tomate|tomate|120
+20019|Concombre
+25604|Salade verte
+20021|Courgette cuite
+20027|\xC9pinards cuits
+20125|Champignons cuits
+20041|Poivron cru|poivron|150
+20034|Oignon cru|oignon|100
+13004|Avocat|avocat|150
+13005|Banane|banane|120
+13039|Pomme|pomme|150
+13034|Orange|orange|160
+13014|Fraises
+13028|Myrtilles
+13395|Raisin
+13021|Kiwi|kiwi|75
+13025|Mangue
+13011|Dattes s\xE8ches|datte|8
+19033|Lait demi-\xE9cr\xE9m\xE9|verre|200
+19016|Lait entier|verre|200
+18900|Boisson au soja|verre|200
+19593|Yaourt nature|pot|125
+19860|Yaourt grec nature|pot|125
+19644|Fromage blanc 0 %
+19646|Fromage blanc 3 %
+12115|Emmental|tranche|20
+19590|Mozzarella|boule|125
+12001|Camembert|part|30
+12120|Parmesan
+12066|Feta
+16400|Beurre|noisette|10
+17270|Huile d'olive|cuill\xE8re \xE0 soupe|10
+19410|Cr\xE8me fra\xEEche 30 %|cuill\xE8re \xE0 soupe|20
+11054|Mayonnaise|cuill\xE8re \xE0 soupe|15
+11008|Ketchup|cuill\xE8re \xE0 soupe|17
+15202|Beurre de cacahu\xE8te|cuill\xE8re \xE0 soupe|16
+15000|Amandes|poign\xE9e|30
+15005|Noix|poign\xE9e|30
+15054|Noix de cajou|poign\xE9e|30
+31074|Chocolat noir 70 %|carr\xE9|10
+31004|Chocolat au lait|carr\xE9|10
+31008|Miel|cuill\xE8re \xE0 caf\xE9|8
+31006|Confiture|cuill\xE8re \xE0 caf\xE9|10
+31016|Sucre|morceau|5
+25404|Pizza margherita|pizza|350
+25413|Hamburger de fast-food|burger|110
+25428|Kebab avec pain|kebab|350
+25405|Quiche lorraine|part|150
+25081|Lasagnes bolognaise
+25621|Houmous
+2070|Jus d'orange|verre|200
+18018|Soda au cola|canette|330
+5001|Bi\xE8re blonde|demi|250
+5214|Vin rouge|verre|120
+18004|Caf\xE9 sans sucre|tasse|100`,ma=new Map(ca.split(`
+`).map(e=>{let[a,n,r,i]=e.split("|");return[a,{name:n,u:r?[r,+i]:void 0}]})),pe=Ee.split(`
+`).map(e=>{let[a,n,r,i,t,l]=e.split("|"),m=ma.get(a);return{code:a,official:n,name:m?.name||n,top:!!m,b:{kcal:+r,p:+i,c:+t,f:+l},...m?.u?{u:m.u}:{},k:q(`${m?.name||""} ${n}`)}}),pa=new Map(pe.map(e=>[e.name,e])),de=e=>e.b&&!e.src?pa.get(e.name):void 0,Z=[["Pectoraux","*D\xE9velopp\xE9 couch\xE9|*D\xE9velopp\xE9 inclin\xE9 barre|D\xE9velopp\xE9 couch\xE9 halt\xE8res|D\xE9velopp\xE9 inclin\xE9 halt\xE8res|\xC9cart\xE9 poulie|Pec deck|Dips|Pompes"],["Dos","Tractions|*Rowing barre|Rowing halt\xE8re|Tirage vertical|Tirage horizontal|*Soulev\xE9 de terre|Pull-over poulie|Extension lombaire"],["\xC9paules","*D\xE9velopp\xE9 militaire|D\xE9velopp\xE9 halt\xE8res assis|\xC9l\xE9vations lat\xE9rales|Oiseau|Face pull|*Shrugs barre"],["Bras","*Curl barre|Curl halt\xE8res|Curl marteau|Curl pupitre|Extension triceps poulie|*Barre au front|Extension nuque halt\xE8re"],["Jambes","*Squat|*Front squat|*Soulev\xE9 de terre roumain|Presse \xE0 cuisses|Fentes halt\xE8res|Squat bulgare|Leg extension|Leg curl|*Hip thrust|Mollets debout|Mollets assis"],["Abdos","Crunch poulie|Relev\xE9 de jambes|Roue abdominale"]].map(([e,a])=>({group:e,list:a.split("|").map(n=>({name:n.replace("*",""),bar:n[0]==="*"}))})),da=new Set(Z.flatMap(e=>e.list.filter(a=>a.bar).map(a=>a.name))),be=e=>da.has(e);var Re,He=()=>Re??=new Promise((e,a)=>{let n=indexedDB.open("fonte",1);n.onupgradeneeded=()=>n.result.createObjectStore("kv"),n.onsuccess=()=>e(n.result),n.onerror=()=>{Re=null,a(n.error)}});async function fe(e){let a=await He();return new Promise((n,r)=>{let i=a.transaction("kv").objectStore("kv").get(e);i.onsuccess=()=>n(i.result),i.onerror=()=>r(i.error)})}async function ee(e,a){let n=await He();return new Promise((r,i)=>{let t=n.transaction("kv","readwrite");a===void 0?t.objectStore("kv").delete(e):t.objectStore("kv").put(a,e),t.oncomplete=()=>r(),t.onerror=t.onabort=()=>i(t.error)})}var o=(e,a=document)=>a.querySelector(e),g=e=>String(e??"").replace(/[&<>"']/g,a=>`&#${a.charCodeAt(0)};`),d=(e,a=0)=>(Number(e)||0).toLocaleString("fr-FR",{maximumFractionDigits:a}),f=e=>e==null?"":String(Math.round(e*100)/100).replace(".",","),Ye=e=>e[0].toUpperCase()+e.slice(1),w=(e,a={day:"numeric",month:"short"})=>R(e).toLocaleDateString("fr-FR",a),fa={left:'<path d="m15 5-7 7 7 7"/>',right:'<path d="m9 5 7 7-7 7"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',plus:'<path d="M12 5v14M5 12h14"/>',check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',book:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM9 9h6M9 13h4"/>',bar:'<path d="M2 12h20M6 6v12M9 8v8M18 6v12M15 8v8"/>',chart:'<path d="M4 19h16M5 15l4-5 4 3 6-8"/>',gear:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>',star:'<path d="m12 4 2.5 5.2 5.5.8-4 3.9 1 5.6-5-2.7-5 2.7 1-5.6-4-3.9 5.5-.8z"/>',dots:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.5"/>'},G=e=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${fa[e]}</svg>`,u=me(),T="",re="jour",k=B(),ge=k,K=null,U=!1,ve,ae=Promise.resolve();function x(){U=!0,clearTimeout(ve),ve=setTimeout(O,250)}function O(){if(!U)return ae;U=!1,clearTimeout(ve);let e=structuredClone(u);return ae=ae.then(()=>ee("state",e)).catch(()=>{U=!0,y("Enregistrement impossible. V\xE9rifie l\u2019espace libre du t\xE9l\xE9phone.")}),ae}var De;function y(e){let a=o("#toast");a.textContent=e,a.classList.add("on"),clearTimeout(De),De=setTimeout(()=>a.classList.remove("on"),3200)}var ga=[["jour","Journal","book"],["muscu","Muscu","bar"],["progres","Progr\xE8s","chart"],["reglages","R\xE9glages","gear"]];function v(){o("#app").innerHTML={jour:ha,muscu:va,progres:Sa,reglages:Ba}[re](),o("#nav").innerHTML=ga.map(([e,a,n])=>`<button data-a="go" data-v="${e}" ${re===e?'aria-current="page"':""}>${G(n)}${a}</button>`).join(""),ie()}function ha(){let e=u.days[k]||[],a=X(e),n=u.goals,r=k===B(),i=r?"Aujourd\u2019hui":k===N(B(),-1)?"Hier":Ye(w(k,{weekday:"long",day:"numeric",month:"long"})),t=Math.max(n?.kcal||2e3,a.kcal),l=se.map(c=>({...c,list:e.filter(b=>b.meal===c.id)})).map(c=>({...c,kcal:X(c.list).kcal})),m=n?Math.round(n.kcal-a.kcal):0,s=(c,b,C)=>`<div><span class="small soft">${c}</span><br><b>${d(b)}</b>${C?` / ${d(C)}`:""} g${C?`<div class="meter"><i style="width:${Math.min(100,b/C*100)}%"></i></div>`:""}</div>`;return`<div class="top"><button class="icon" data-a="day" data-n="-1" aria-label="Jour pr\xE9c\xE9dent">${G("left")}</button><h1>${i}</h1>
+    <button class="icon" data-a="day" data-n="1" aria-label="Jour suivant" ${r?'disabled style="visibility:hidden"':""}>${G("right")}</button></div>
+  <section class="load"><div class="head"><div><div class="big">${d(a.kcal)}</div><span class="soft">${n?`sur ${d(n.kcal)} kcal`:"kcal"}</span></div>
+    ${n?`<div class="left"><b>${d(Math.abs(m))} kcal</b><br><span class="soft">${m>=0?"restantes":"au-dessus"}</span></div>`:""}</div>
+  <div class="barbell" role="img" aria-label="${l.map(c=>`${c.name} ${d(c.kcal)} kcal`).join(", ")}"><div class="track">
+    ${l.filter(c=>c.kcal>0).map(c=>{let b=c.kcal/t*100;return`<div class="plate ${c.color}" style="width:${b}%">${b>13?d(c.kcal):""}</div>`}).join("")}
+    ${n&&a.kcal>n.kcal?`<div class="goal" style="left:${n.kcal/t*100}%"></div>`:""}</div></div>
+  <div class="macros">${s("Prot\xE9ines",a.p,n?.p)}${s("Glucides",a.c,n?.c)}${s("Lipides",a.f,n?.f)}</div></section>
+  ${n?"":'<div class="block"><h2>Fixe ton objectif</h2><p class="soft">La barre se remplira selon tes calories du jour.</p><button class="btn main wide" style="margin-top:12px" data-a="goals">Calculer mon objectif</button></div>'}
+  ${l.map(c=>`<section class="meal"><header><span class="sw ${c.color}"></span><h2>${c.name}</h2>${c.kcal?`<span class="soft">${d(c.kcal)} kcal</span>`:""}
+    <button class="icon" data-a="add" data-meal="${c.id}" aria-label="Ajouter \xE0 ${c.name}">${G("plus")}</button></header>
+    ${c.list.map(b=>{let C=H(b);return`<button class="item" data-a="entry" data-id="${g(b.id)}"><span>${g(b.name)}<small>${b.b?`${d(b.g)} g, `:""}${d(C.p)} g de prot\xE9ines</small></span><b>${d(C.kcal)}</b></button>`}).join("")}</section>`).join("")}`}function va(){return u.active?Ca():`<div class="top"><h1>Muscu</h1></div>
+  ${u.routines.map(e=>`<section class="block"><div class="exh"><h2>${g(e.name)}</h2><button class="icon" data-a="routine" data-id="${g(e.id)}" aria-label="Modifier ${g(e.name)}">${G("dots")}</button></div>
+    <p class="soft" style="margin-bottom:12px">${e.ex.map(a=>g(a.name)).join(", ")||"Aucun exercice"}</p><button class="btn main wide" data-a="start" data-id="${g(e.id)}">D\xE9marrer</button></section>`).join("")}
   <div class="row" style="margin-top:12px"><button class="btn" data-a="routine">Cr\xE9er une s\xE9ance type</button><button class="btn" data-a="start">S\xE9ance libre</button></div>
   <h2 class="sect">S\xE9ances pass\xE9es</h2>
-  ${i.sessions.length?`<section class="block list">${i.sessions.map((e,t)=>[e,t]).slice(-30).reverse().map(([e,t])=>`<button class="item" data-a="past" data-i="${t}"><span>${b(e.name)}<small>${T(e.date,{weekday:"long",day:"numeric",month:"long"})}</small></span><b>${p(ce(e))} kg</b></button>`).join("")}</section>`:'<p class="soft">Ta premi\xE8re s\xE9ance termin\xE9e s\u2019affichera ici, avec le poids total soulev\xE9.</p>'}`}var ht={25:"red",20:"blue",15:"yellow",10:"green",5:"white",2.5:"iron",1.25:"iron"},gt={25:64,20:64,15:58,10:52,5:42,2.5:34,1.25:28};function _e(e){if(!e)return"";let t=Te(e,i.bar);return t?`<div class="rack" role="img" aria-label="Par c\xF4t\xE9 : ${t.plates.map(f).join(", ")||"rien"}">${t.plates.map(a=>`<div class="plate ${ht[a]}" style="height:${gt[a]}px">${f(a)}</div>`).join("")}</div>
-  <p class="small soft">${t.plates.length?`Par c\xF4t\xE9, barre de ${f(i.bar)} kg`:"Barre \xE0 vide"}${t.missing?`. Il manque ${f(t.missing)} kg, impossible avec ces disques`:""}</p>`:`<p class="small soft" style="margin-top:8px">Moins que la barre (${f(i.bar)} kg)</p>`}var Ue=(e,t)=>{let a=e.sets.findIndex(n=>!n.done),s=a<0?e.sets.length-1:a;return e.sets[s]?.kg??t?.[Math.min(s,t.length-1)]?.kg};function bt(){let e=i.active;return`<div class="top"><div><h1>${b(e.name)}</h1><span class="soft" id="elapsed">${Ge()}</span></div><button class="btn main" data-a="finish">Terminer</button></div>
-  ${e.ex.map((t,a)=>{let s=z(i.sessions,t.name);return`<section class="block"><div class="exh"><h2>${b(t.name)}</h2><button class="icon" data-a="exmenu" data-i="${a}" aria-label="Options de ${b(t.name)}">${L("dots")}</button></div>
-    ${pe(t.name)?`<div id="rack${a}">${_e(Ue(t,s))}</div>`:""}
+  ${u.sessions.length?`<section class="block list">${u.sessions.map((e,a)=>[e,a]).slice(-30).reverse().map(([e,a])=>`<button class="item" data-a="past" data-i="${a}"><span>${g(e.name)}<small>${w(e.date,{weekday:"long",day:"numeric",month:"long"})}</small></span><b>${d(le(e))} kg</b></button>`).join("")}</section>`:'<p class="soft">Ta premi\xE8re s\xE9ance termin\xE9e s\u2019affichera ici, avec le poids total soulev\xE9.</p>'}`}var ya={25:"red",20:"blue",15:"yellow",10:"green",5:"white",2.5:"iron",1.25:"iron"},xa={25:64,20:64,15:58,10:52,5:42,2.5:34,1.25:28};function Ke(e){if(!e)return"";let a=Ae(e,u.bar);return a?`<div class="rack" role="img" aria-label="Par c\xF4t\xE9 : ${a.plates.map(f).join(", ")||"rien"}">${a.plates.map(n=>`<div class="plate ${ya[n]}" style="height:${xa[n]}px">${f(n)}</div>`).join("")}</div>
+  <p class="small soft">${a.plates.length?`Par c\xF4t\xE9, barre de ${f(u.bar)} kg`:"Barre \xE0 vide"}${a.missing?`. Il manque ${f(a.missing)} kg, impossible avec ces disques`:""}</p>`:`<p class="small soft" style="margin-top:8px">Moins que la barre (${f(u.bar)} kg)</p>`}var Ie=(e,a)=>{let n=e.sets.findIndex(i=>!i.done),r=n<0?e.sets.length-1:n;return e.sets[r]?.kg??a?.[Math.min(r,a.length-1)]?.kg};function Ca(){let e=u.active;return`<div class="top"><div><h1>${g(e.name)}</h1><span class="soft" id="elapsed">${Ue()}</span></div><button class="btn main" data-a="finish">Terminer</button></div>
+  ${e.ex.map((a,n)=>{let r=J(u.sessions,a.name);return`<section class="block"><div class="exh"><h2>${g(a.name)}</h2><button class="icon" data-a="exmenu" data-i="${n}" aria-label="Options de ${g(a.name)}">${G("dots")}</button></div>
+    ${be(a.name)?`<div id="rack${n}">${Ke(Ie(a,r))}</div>`:""}
     <div class="set h"><span></span><span>kg</span><span>r\xE9p\xE9titions</span><span></span></div>
-    ${t.sets.map((n,o)=>{let c=s?.[Math.min(o,s.length-1)];return`<div class="set ${n.done?"done":""}"><span class="n">${o+1}</span>
-      <input inputmode="decimal" data-ex="${a}" data-set="${o}" data-f="kg" value="${f(n.kg)}" placeholder="${c?f(c.kg):""}" aria-label="Charge, s\xE9rie ${o+1}" autocomplete="off">
-      <input inputmode="numeric" data-ex="${a}" data-set="${o}" data-f="reps" value="${f(n.reps)}" placeholder="${c?f(c.reps):""}" aria-label="R\xE9p\xE9titions, s\xE9rie ${o+1}" autocomplete="off">
-      <button class="check" data-a="check" data-ex="${a}" data-set="${o}" aria-pressed="${!!n.done}" aria-label="Valider la s\xE9rie ${o+1}">${L("check")}</button></div>`}).join("")}
-    <button class="link" data-a="addset" data-i="${a}">Ajouter une s\xE9rie</button></section>`}).join("")}
+    ${a.sets.map((i,t)=>{let l=r?.[Math.min(t,r.length-1)];return`<div class="set ${i.done?"done":""}"><span class="n">${t+1}</span>
+      <input inputmode="decimal" data-ex="${n}" data-set="${t}" data-f="kg" value="${f(i.kg)}" placeholder="${l?f(l.kg):""}" aria-label="Charge, s\xE9rie ${t+1}" autocomplete="off">
+      <input inputmode="numeric" data-ex="${n}" data-set="${t}" data-f="reps" value="${f(i.reps)}" placeholder="${l?f(l.reps):""}" aria-label="R\xE9p\xE9titions, s\xE9rie ${t+1}" autocomplete="off">
+      <button class="check" data-a="check" data-ex="${n}" data-set="${t}" aria-pressed="${!!i.done}" aria-label="Valider la s\xE9rie ${t+1}">${G("check")}</button></div>`}).join("")}
+    <button class="link" data-a="addset" data-i="${n}">Ajouter une s\xE9rie</button></section>`}).join("")}
   <button class="btn wide" style="margin-top:12px" data-a="pickex" data-to="active">Ajouter un exercice</button>
-  <button class="link danger" style="margin-top:12px" data-a="discard">Abandonner la s\xE9ance</button>`}var Ge=()=>{let e=Math.max(0,Math.floor((Date.now()-i.active.start)/6e4));return e<60?`${e} min`:`${Math.floor(e/60)} h ${String(e%60).padStart(2,"0")}`},N=340,I=170,P=40,vt=24,Ne=10,be={};function Be(e,t){let a=t-e||1,s=a/3,n=10**Math.floor(Math.log10(s)),o=[1,2,2.5,5,10].map(l=>l*n).find(l=>l>=s),c=Math.floor(e/o)*o,h=[];for(let l=c;h.push(Math.round(l*1e3)/1e3),!(l>=t-1e-9);l+=o);return h}function he(e,t,a,s,n,o){be[e]=a.map(g=>`${Ie(T(g.x,{weekday:"short",day:"numeric",month:"short"}))} : ${g.y==null?"rien de not\xE9":`${p(g.y,n)} ${s}`}`);let c=a.map(g=>g.y).filter(g=>g!=null);o&&c.push(o);let h=t==="bar"?Be(0,Math.max(...c,1)):Be(Math.min(...c)-.5,Math.max(...c)+.5),l=h[0],u=h.at(-1),m=g=>Ne+(I-Ne-vt)*(1-(g-l)/(u-l)),k=+O(a[0].x),W=+O(a.at(-1).x),ie=N-P-10,Ce=ie/a.length,at=(g,w)=>t==="bar"?P+Ce*(w+.5):W===k?P+ie/2:P+6+(ie-12)*((+O(g.x)-k)/(W-k)),D=a.map(at),R=a.length-1,Me=Math.min(16,Ce-3),st=t==="bar"?a.map((g,w)=>g.y?`<path class="bar" data-k="${w}" d="M${D[w]-Me/2} ${m(0)}V${Math.min(m(0),m(g.y)+4)}q0-4 4-4h${Me-8}q4 0 4 4V${m(0)}z"/>`:"").join(""):`<path class="ln" d="${a.map((g,w)=>`${w?"L":"M"}${D[w].toFixed(1)} ${m(g.y).toFixed(1)}`).join("")}"/>`+a.map((g,w)=>`<circle class="dot" data-k="${w}" cx="${D[w]}" cy="${m(g.y)}" r="${a.length>40&&w!==R?0:5}"/>`).join(""),nt=D.map((g,w)=>{let je=w?(D[w-1]+g)/2:P,ot=w<R?(D[w+1]+g)/2:N;return`<rect class="hit" data-chart="${e}" data-k="${w}" x="${je}" y="0" width="${Math.max(1,ot-je)}" height="${I}"/>`}).join("");return`<p class="read" id="r-${e}">${be[e][R]}</p>
-  <svg class="chart" id="c-${e}" viewBox="0 0 ${N} ${I}" role="img" aria-label="Graphique. Les valeurs sont dans le tableau qui suit.">
-  ${h.map(g=>`<line class="grid" x1="${P}" x2="${N}" y1="${m(g)}" y2="${m(g)}"/><text x="${P-6}" y="${m(g)+4}" text-anchor="end">${p(g,1)}</text>`).join("")}
-  ${st}${o?`<line class="ref" x1="${P}" x2="${N}" y1="${m(o)}" y2="${m(o)}"/>`:""}
-  <text x="${R?P:D[0]}" y="${I-5}" ${R?"":'text-anchor="middle"'}>${T(a[0].x)}</text>${R?`<text x="${N}" y="${I-5}" text-anchor="end">${T(a[R].x)}</text>`:""}${nt}</svg>
-  <details><summary>Voir les valeurs</summary><table>${a.map(g=>`<tr><td>${T(g.x,{day:"numeric",month:"long"})}</td><td>${g.y==null?"\u2013":`${p(g.y,n)} ${s}`}</td></tr>`).reverse().join("")}</table></details>`}function $t(){let e=Object.keys(i.weights).sort().map(l=>({x:l,y:i.weights[l]})),t=C(),a=Array.from({length:14},(l,u)=>K(t,u-13)).map(l=>({x:l,y:i.days[l]?.length?Y(i.days[l]).kcal:null})),s=a.filter(l=>l.y!=null&&l.x!==t),n={};for(let l of i.sessions)for(let u of l.ex){let m=Math.max(0,...u.sets.map(k=>Pe(k.kg,k.reps)||0));if(m){let k=n[u.name]??=new Map;k.set(l.date,Math.max(m,k.get(l.date)||0))}}let o=Object.keys(n).sort((l,u)=>l.localeCompare(u,"fr"));o.includes(U)||(U=o.toSorted((l,u)=>n[u].size-n[l].size)[0]);let c=K(t,-180),h=e.filter(l=>l.x>=c);return`<div class="top"><h1>Progr\xE8s</h1></div>
-  <section class="block"><div class="exh"><h2>Poids</h2><button class="btn" data-a="weigh">Me peser</button></div>${h.length?he("w","line",h,"kg",1):'<p class="soft">Note ton poids une \xE0 deux fois par semaine pour voir la tendance.</p>'}</section>
-  <section class="block"><h2>Calories, 14 derniers jours</h2>${a.some(l=>l.y!=null)?`${s.length?`<p class="soft">Moyenne des jours not\xE9s, sans aujourd\u2019hui : ${p(s.reduce((l,u)=>l+u.y,0)/s.length)} kcal${i.goals?`. Pointill\xE9s : objectif de ${p(i.goals.kcal)}`:""}</p>`:""}${he("k","bar",a,"kcal",0,i.goals?.kcal)}`:'<p class="soft">Ajoute un repas dans le journal pour remplir ce graphique.</p>'}</section>
-  <section class="block"><h2>Force</h2>${o.length?`<label class="f">Exercice<select id="chartEx">${o.map(l=>`<option ${l===U?"selected":""}>${b(l)}</option>`).join("")}</select></label>
-    <p class="soft small" style="margin:10px 0">Charge maximale estim\xE9e sur une r\xE9p\xE9tition, d\u2019apr\xE8s ta meilleure s\xE9rie du jour (12 r\xE9p\xE9titions ou moins).</p>${he("e","line",[...n[U]].map(([l,u])=>({x:l,y:u})),"kg",1)}`:'<p class="soft">Termine une s\xE9ance avec des charges pour suivre ta force.</p>'}</section>`}function yt(){let e=i.goals;return`<div class="top"><h1>R\xE9glages</h1></div>
-  <section class="block"><h2>Objectif du jour</h2><p style="margin-bottom:12px">${e?`${p(e.kcal)} kcal, ${p(e.p)} g de prot\xE9ines, ${p(e.c)} g de glucides, ${p(e.f)} g de lipides`:'<span class="soft">Pas encore fix\xE9</span>'}</p><button class="btn wide" data-a="goals">${e?"Modifier l\u2019objectif":"Fixer l\u2019objectif"}</button></section>
-  <section class="block"><h2>S\xE9ance</h2><div class="g2"><label class="f">Repos (secondes)<input id="set-rest" inputmode="numeric" value="${f(i.rest)}"></label><label class="f">Poids de la barre (kg)<input id="set-bar" inputmode="decimal" value="${f(i.bar)}"></label></div></section>
-  <section class="block"><h2>Analyse par photo</h2><p class="soft" style="margin-bottom:12px">${q?"Une cl\xE9 API est enregistr\xE9e sur ce t\xE9l\xE9phone.":"Demande une cl\xE9 API Anthropic. Chaque photo est factur\xE9e sur ton compte API, quelques centimes au plus en g\xE9n\xE9ral."} La photo part chez Anthropic pour \xEAtre analys\xE9e.</p><button class="btn wide" data-a="key">${q?"Changer la cl\xE9":"Ajouter ma cl\xE9"}</button></section>
-  <section class="block"><h2>Sauvegarde</h2><p class="soft" style="margin-bottom:12px">Tes donn\xE9es restent sur ce t\xE9l\xE9phone. Exporte-les de temps en temps : effacer les donn\xE9es de Chrome les supprime. ${i.lastExport?`Dernier export le ${T(i.lastExport,{day:"numeric",month:"long"})}.`:"Aucun export pour l\u2019instant."}</p>
+  <button class="link danger" style="margin-top:12px" data-a="discard">Abandonner la s\xE9ance</button>`}var Ue=()=>{let e=Math.max(0,Math.floor((Date.now()-u.active.start)/6e4));return e<60?`${e} min`:`${Math.floor(e/60)} h ${String(e%60).padStart(2,"0")}`},D=340,V=170,L=40,Pa=24,Oe=10,ye={};function Ne(e,a){let n=a-e||1,r=n/3,i=10**Math.floor(Math.log10(r)),t=[1,2,2.5,5,10].map(s=>s*i).find(s=>s>=r),l=Math.floor(e/t)*t,m=[];for(let s=l;m.push(Math.round(s*1e3)/1e3),!(s>=a-1e-9);s+=t);return m}function he(e,a,n,r,i,t){ye[e]=n.map(h=>`${Ye(w(h.x,{weekday:"short",day:"numeric",month:"short"}))} : ${h.y==null?"rien de not\xE9":`${d(h.y,i)} ${r}`}`);let l=n.map(h=>h.y).filter(h=>h!=null);t&&l.push(t);let m=a==="bar"?Ne(0,Math.max(...l,1)):Ne(Math.min(...l)-.5,Math.max(...l)+.5),s=m[0],c=m.at(-1),b=h=>Oe+(V-Oe-Pa)*(1-(h-s)/(c-s)),C=+R(n[0].x),_=+R(n.at(-1).x),ue=D-L-10,Me=ue/n.length,ta=(h,S)=>a==="bar"?L+Me*(S+.5):_===C?L+ue/2:L+6+(ue-12)*((+R(h.x)-C)/(_-C)),z=n.map(ta),E=n.length-1,ke=Math.min(16,Me-3),ia=a==="bar"?n.map((h,S)=>h.y?`<path class="bar" data-k="${S}" d="M${z[S]-ke/2} ${b(0)}V${Math.min(b(0),b(h.y)+4)}q0-4 4-4h${ke-8}q4 0 4 4V${b(0)}z"/>`:"").join(""):`<path class="ln" d="${n.map((h,S)=>`${S?"L":"M"}${z[S].toFixed(1)} ${b(h.y).toFixed(1)}`).join("")}"/>`+n.map((h,S)=>`<circle class="dot" data-k="${S}" cx="${z[S]}" cy="${b(h.y)}" r="${n.length>40&&S!==E?0:5}"/>`).join(""),ua=z.map((h,S)=>{let $e=S?(z[S-1]+h)/2:L,sa=S<E?(z[S+1]+h)/2:D;return`<rect class="hit" data-chart="${e}" data-k="${S}" x="${$e}" y="0" width="${Math.max(1,sa-$e)}" height="${V}"/>`}).join("");return`<p class="read" id="r-${e}">${ye[e][E]}</p>
+  <svg class="chart" id="c-${e}" viewBox="0 0 ${D} ${V}" role="img" aria-label="Graphique. Les valeurs sont dans le tableau qui suit.">
+  ${m.map(h=>`<line class="grid" x1="${L}" x2="${D}" y1="${b(h)}" y2="${b(h)}"/><text x="${L-6}" y="${b(h)+4}" text-anchor="end">${d(h,1)}</text>`).join("")}
+  ${ia}${t?`<line class="ref" x1="${L}" x2="${D}" y1="${b(t)}" y2="${b(t)}"/>`:""}
+  <text x="${E?L:z[0]}" y="${V-5}" ${E?"":'text-anchor="middle"'}>${w(n[0].x)}</text>${E?`<text x="${D}" y="${V-5}" text-anchor="end">${w(n[E].x)}</text>`:""}${ua}</svg>
+  <details><summary>Voir les valeurs</summary><table>${n.map(h=>`<tr><td>${w(h.x,{day:"numeric",month:"long"})}</td><td>${h.y==null?"\u2013":`${d(h.y,i)} ${r}`}</td></tr>`).reverse().join("")}</table></details>`}function Sa(){let e=Object.keys(u.weights).sort().map(s=>({x:s,y:u.weights[s]})),a=B(),n=Array.from({length:14},(s,c)=>N(a,c-13)).map(s=>({x:s,y:u.days[s]?.length?X(u.days[s]).kcal:null})),r=n.filter(s=>s.y!=null&&s.x!==a),i={};for(let s of u.sessions)for(let c of s.ex){let b=Math.max(0,...c.sets.map(C=>qe(C.kg,C.reps)||0));if(b){let C=i[c.name]??=new Map;C.set(s.date,Math.max(b,C.get(s.date)||0))}}let t=Object.keys(i).sort((s,c)=>s.localeCompare(c,"fr"));t.includes(K)||(K=t.toSorted((s,c)=>i[c].size-i[s].size)[0]);let l=N(a,-180),m=e.filter(s=>s.x>=l);return`<div class="top"><h1>Progr\xE8s</h1></div>
+  <section class="block"><div class="exh"><h2>Poids</h2><button class="btn" data-a="weigh">Me peser</button></div>${m.length?he("w","line",m,"kg",1):'<p class="soft">Note ton poids une \xE0 deux fois par semaine pour voir la tendance.</p>'}</section>
+  <section class="block"><h2>Calories, 14 derniers jours</h2>${n.some(s=>s.y!=null)?`${r.length?`<p class="soft">Moyenne des jours not\xE9s, sans aujourd\u2019hui : ${d(r.reduce((s,c)=>s+c.y,0)/r.length)} kcal${u.goals?`. Pointill\xE9s : objectif de ${d(u.goals.kcal)}`:""}</p>`:""}${he("k","bar",n,"kcal",0,u.goals?.kcal)}`:'<p class="soft">Ajoute un repas dans le journal pour remplir ce graphique.</p>'}</section>
+  <section class="block"><h2>Force</h2>${t.length?`<label class="f">Exercice<select id="chartEx">${t.map(s=>`<option ${s===K?"selected":""}>${g(s)}</option>`).join("")}</select></label>
+    <p class="soft small" style="margin:10px 0">Charge maximale estim\xE9e sur une r\xE9p\xE9tition, d\u2019apr\xE8s ta meilleure s\xE9rie du jour (12 r\xE9p\xE9titions ou moins).</p>${he("e","line",[...i[K]].map(([s,c])=>({x:s,y:c})),"kg",1)}`:'<p class="soft">Termine une s\xE9ance avec des charges pour suivre ta force.</p>'}</section>`}function Ba(){let e=u.goals;return`<div class="top"><h1>R\xE9glages</h1></div>
+  <section class="block"><h2>Objectif du jour</h2><p style="margin-bottom:12px">${e?`${d(e.kcal)} kcal, ${d(e.p)} g de prot\xE9ines, ${d(e.c)} g de glucides, ${d(e.f)} g de lipides`:'<span class="soft">Pas encore fix\xE9</span>'}</p><button class="btn wide" data-a="goals">${e?"Modifier l\u2019objectif":"Fixer l\u2019objectif"}</button></section>
+  <section class="block"><h2>S\xE9ance</h2><div class="g2"><label class="f">Repos (secondes)<input id="set-rest" inputmode="numeric" value="${f(u.rest)}"></label><label class="f">Poids de la barre (kg)<input id="set-bar" inputmode="decimal" value="${f(u.bar)}"></label></div></section>
+  <section class="block"><h2>Analyse par photo</h2><p class="soft" style="margin-bottom:12px">${T?"Une cl\xE9 API est enregistr\xE9e sur ce t\xE9l\xE9phone.":"Demande une cl\xE9 API Anthropic. Chaque photo est factur\xE9e sur ton compte API, quelques centimes au plus en g\xE9n\xE9ral."} La photo part chez Anthropic pour \xEAtre analys\xE9e.</p><button class="btn wide" data-a="key">${T?"Changer la cl\xE9":"Ajouter ma cl\xE9"}</button></section>
+  <section class="block"><h2>Sauvegarde</h2><p class="soft" style="margin-bottom:12px">Tes donn\xE9es restent sur ce t\xE9l\xE9phone. Exporte-les de temps en temps : effacer les donn\xE9es de Chrome les supprime. ${u.lastExport?`Dernier export le ${w(u.lastExport,{day:"numeric",month:"long"})}.`:"Aucun export pour l\u2019instant."}</p>
     <div class="row"><button class="btn" data-a="export">Exporter</button><label class="btn file">Importer<input type="file" id="import" accept=".json,application/json"></label></div></section>
-  <p class="small soft" style="margin-top:20px">Aliments scann\xE9s et recherche en ligne : Open Food Facts, licence ODbL. Les aliments de base sont des valeurs moyennes.</p>`}var j=r("#sheet"),d=null;function E(e,t,a={}){Ze(),d=a,j.innerHTML=`<div class="sheet"><div class="top"><h1 id="sh-t" style="font-size:1.35rem">${b(e)}</h1><button class="icon" data-a="close" aria-label="Fermer">${L("x")}</button></div>${t}</div>`,j.setAttribute("aria-labelledby","sh-t"),j.open||j.showModal(),j.scrollTop=0}var x=()=>j.close();j.addEventListener("close",()=>{j.open||(Ze(),d?.url&&URL.revokeObjectURL(d.url),d=null,j.innerHTML="")});j.addEventListener("click",e=>{e.target===j&&x()});var ne=e=>`<label class="f">Repas<select id="meal">${re.map(t=>`<option value="${t.id}" ${t.id===e?"selected":""}>${t.name}</option>`).join("")}</select></label>`,kt=[["chercher","Chercher"],["scan","Scanner"],["rapide","Rapide"],["photo","Photo"]];function Ke(e,t){let a=`<div class="tabs">${kt.map(([n,o])=>`<button data-a="mode" data-m="${n}" aria-pressed="${n===e}">${o}</button>`).join("")}</div>`,s={chercher:()=>'<form data-s="off" class="row"><input id="q" type="search" enterkeyhint="search" placeholder="Poulet, riz, skyr\u2026" aria-label="Aliment" autocomplete="off"></form><div id="res" class="list"></div>',scan:()=>'<div id="cam"></div><p id="scanmsg" class="soft" role="status">Ouverture de l\u2019appareil photo\u2026</p><form data-s="code" class="row"><input id="code" inputmode="numeric" placeholder="Ou tape le code-barres" aria-label="Code-barres" autocomplete="off"><button class="btn" style="flex:none">Trouver</button></form>',rapide:()=>`<form data-s="quick" class="sheet" style="padding:0">${Ve()}${ne(t)}<label class="row"><input type="checkbox" id="fav">Garder dans mes favoris</label><button class="btn main wide">Ajouter</button></form>`,photo:()=>q?'<div class="row"><label class="btn main file">Prendre une photo<input type="file" accept="image/*" capture="environment" data-photo></label><label class="btn file">Galerie<input type="file" accept="image/*" data-photo></label></div><div id="photo"><p class="soft">Photographie le plat de dessus, en entier. Le r\xE9sultat est une estimation, \xE0 corriger avant d\u2019ajouter.</p></div>':'<p>L\u2019analyse par photo demande une cl\xE9 API Anthropic, factur\xE9e \xE0 l\u2019usage.</p><button class="btn main wide" data-a="key">Ajouter ma cl\xE9</button>'}[e]();E("Ajouter",a+s,{kind:"add",mode:e,meal:t,foods:[]}),e==="chercher"&&Je(""),e==="scan"&&Ct()}var Ve=(e={})=>`<label class="f">Nom<input id="qn" value="${b(e.name||"")}" placeholder="Repas au restaurant" autocomplete="off"></label><label class="f">Calories (kcal)<input id="qk" inputmode="decimal" value="${f(e.v?.kcal)}" autocomplete="off"></label>
-  <div class="g3"><label class="f">Prot\xE9ines (g)<input id="qp" inputmode="decimal" value="${f(e.v?.p)}"></label><label class="f">Glucides (g)<input id="qc" inputmode="decimal" value="${f(e.v?.c)}"></label><label class="f">Lipides (g)<input id="qf" inputmode="decimal" value="${f(e.v?.f)}"></label></div>`;function xt(){let[e,t,a]=["qp","qc","qf"].map(n=>M(r("#"+n).value)??0),s=M(r("#qk").value)??(e||t||a?Ee(e,t,a):null);return s==null?($("Entre les calories ou les macros."),null):{name:r("#qn").value.trim()||"Saisie rapide",v:{kcal:s,p:e,c:t,f:a}}}var ve=(e,t)=>{let a=e.v?`${p(e.v.kcal)} kcal`:`${p(e.b.kcal)} kcal`;return`<button class="item" data-a="food" data-i="${t}"><span>${b(e.name)}<small>${e.v?"Saisie rapide":`Pour 100 g, ${p(e.b.p,1)} g de prot\xE9ines`}</small></span><b>${a}</b></button>`};function wt(){let e=new Set(i.favs.map(a=>a.name)),t=[];for(let a of Object.keys(i.days).sort().reverse().slice(0,21))for(let s of[...i.days[a]].reverse())!e.has(s.name)&&t.length<12&&(e.add(s.name),t.push(s));return t}function Je(e){let t=[...i.favs,...wt()];if(!e.trim()){let n=t.slice(i.favs.length);d.foods=t;let o=(c,h,l)=>h.length?`<h2 style="margin:8px 0 2px">${c}</h2>${h.map((u,m)=>ve(u,m+l)).join("")}`:"";r("#res").innerHTML=t.length?o("Favoris",i.favs,0)+o("R\xE9cents",n,i.favs.length):'<p class="soft">Tes favoris et aliments r\xE9cents appara\xEEtront ici.</p>';return}let a=new Set,s=Fe([...t,...De],e).filter(n=>!a.has(n.name)&&a.add(n.name)).slice(0,25);d.foods=s,r("#res").innerHTML=s.map(ve).join("")+`<button class="btn wide" style="margin-top:12px" data-a="off">Chercher \xAB ${b(e.trim())} \xBB dans les produits du commerce</button>`}async function We(e){let t=new AbortController,a=setTimeout(()=>t.abort(),12e3);try{let s=await fetch(e,{signal:t.signal,credentials:"omit"});if(s.status===404)return null;if(!s.ok)throw new Error;return await s.json()}finally{clearTimeout(a)}}var Qe="code,product_name,product_name_fr,brands,nutriments,serving_quantity";async function Ye(){let e=d,t=r("#q").value.trim();if(!t)return;let a=r("#res");a.innerHTML='<p class="soft" role="status">Recherche dans Open Food Facts\u2026</p>';let s=()=>d===e&&r("#q")?.value.trim()===t;try{let n=await We(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(t.replace(/[^\p{L}\p{N}\s%]/gu," "))}&langs=fr&page_size=30&fields=${Qe}`);if(!s())return;let o=(n?.hits||[]).map(ue).filter(Boolean);e.foods=o,a.innerHTML=o.map(ve).join("")||"<p>Aucun produit trouv\xE9. Essaie un autre mot, ou la saisie rapide.</p>"}catch{s()&&(a.innerHTML='<p>Open Food Facts ne r\xE9pond pas. V\xE9rifie ta connexion et relance la recherche.</p><button class="btn wide" style="margin-top:12px" data-a="off">Relancer</button>')}}async function Xe(e){let t=d;e=e.replace(/\D/g,"");let a=s=>{d===t&&r("#scanmsg")&&(r("#scanmsg").textContent=s)};if(e.length<8)return a("Un code-barres a au moins 8 chiffres."),!1;a(`Recherche du produit ${e}\u2026`);try{let s=await We(`https://world.openfoodfacts.org/api/v2/product/${e}.json?fields=${Qe}`);if(d!==t)return!0;let n=s?.product&&ue(s.product);if(n)return $e(n,t.meal),!0;a(s?.product?"Produit trouv\xE9, mais sans ses calories. Utilise la saisie rapide avec l\u2019\xE9tiquette.":"Produit inconnu d\u2019Open Food Facts. Utilise la saisie rapide avec l\u2019\xE9tiquette.")}catch{a("Open Food Facts ne r\xE9pond pas. V\xE9rifie ta connexion et r\xE9essaie.")}return!1}function $e(e,t,a){let s=e.g||e.u?.[1]||100,n=e.u?[[e.u[0],e.u[1]],[`2 \xD7 ${e.u[0]}`,e.u[1]*2]]:[];E(e.name,`<p class="soft">Pour 100 g : ${p(e.b.kcal)} kcal, prot\xE9ines ${p(e.b.p,1)} g, glucides ${p(e.b.c,1)} g, lipides ${p(e.b.f,1)} g</p>
-  <form data-s="portion" class="sheet" style="padding:0"><label class="f">Quantit\xE9 (g ou ml)<input id="g" inputmode="decimal" value="${f(s)}" autocomplete="off"></label>
-  <div class="chips">${[...n.map(([o,c])=>[`${o} (${f(c)} g)`,c]),["100 g",100],["150 g",150],["200 g",200]].map(([o,c])=>`<button type="button" data-a="qty" data-g="${c}">${b(o)}</button>`).join("")}</div>
-  <div class="sum" aria-live="polite" id="sum"></div>${ne(t)}<label class="row"><input type="checkbox" id="fav" ${i.favs.some(o=>o.name===e.name)?"checked":""}>Garder dans mes favoris</label>
-  <button class="btn main wide">${a?"Enregistrer":"Ajouter"}</button>${a?'<button type="button" class="link danger" data-a="del">Supprimer du journal</button>':""}</form>`,{kind:"portion",food:e,id:a,day:S}),we()}function we(){let e=H({b:d.food.b,g:M(r("#g").value)??0});r("#sum").innerHTML=`<b>${p(e.kcal)} kcal</b><span class="soft">P ${p(e.p)} g, G ${p(e.c)} g, L ${p(e.f)} g</span>`}function ze(e,t){let{id:a,meal:s,...n}=e;i.favs=i.favs.filter(o=>o.name!==n.name),t&&i.favs.unshift(n)}function ae(e,t,a=S){let s=i.days[a]??=[],n=s.findIndex(o=>o.id===t);n>=0?s[n]={...e,id:t}:s.push({...e,id:Q()}),y()}var G=null;function Ze(){G&&(G.stop=!0,G.stream?.getTracks().forEach(e=>e.stop()),G=null)}async function Ct(){let e=G={stop:!1},t=o=>{!e.stop&&r("#scanmsg")&&(r("#scanmsg").textContent=o)},a;try{let o=await window.BarcodeDetector?.getSupportedFormats(),c=["ean_13","ean_8","upc_a","upc_e"].filter(h=>o?.includes(h));c.length&&(a=new BarcodeDetector({formats:c}))}catch{}if(!a||!navigator.mediaDevices?.getUserMedia)return t("Ce navigateur ne lit pas les codes-barres. Tape les chiffres du code.");try{e.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:1280}},audio:!1})}catch(o){return t(o.name==="NotAllowedError"?"Autorise l\u2019appareil photo dans les r\xE9glages du site, ou tape le code.":"Appareil photo indisponible. Tape le code.")}if(e.stop)return e.stream.getTracks().forEach(o=>o.stop());let s=document.createElement("video");s.playsInline=s.muted=!0,s.srcObject=e.stream,r("#cam").append(s),await s.play().catch(()=>{}),t("Place le code-barres au centre de l\u2019image.");let n=null;for(;!e.stop;){let o;try{o=(await a.detect(s))[0]?.rawValue}catch{}if(e.stop||o&&o!==n&&(n=o,navigator.vibrate?.(60),await Xe(o)))return;await new Promise(c=>setTimeout(c,200))}}async function Mt(e){if(!e)return;let t=d;try{let a=await createImageBitmap(e,{imageOrientation:"from-image"}),s=Math.min(1,1280/Math.max(a.width,a.height)),n=Object.assign(document.createElement("canvas"),{width:Math.round(a.width*s),height:Math.round(a.height*s)});if(n.getContext("2d").drawImage(a,0,0,n.width,n.height),a.close(),d!==t)return;t.img=n.toDataURL("image/jpeg",.85)}catch{return $("Image illisible. Choisis-en une autre.")}r("#photo").innerHTML=`<img class="shot" src="${t.img}" alt="Photo du repas"><form data-s="analyse" class="sheet" style="padding:12px 0 0"><label class="f">Pr\xE9cision (facultatif)<input id="note" placeholder="200 g de riz, sauce \xE0 part" autocomplete="off"></label><button class="btn main wide">Analyser la photo</button></form><div id="ai"></div>`}async function jt(e){let t=d;e.disabled=!0,e.textContent="Analyse en cours\u2026",r("#ai").innerHTML="";try{let{analyse:a}=await import("./ai.js"),s=await a(q,t.img.split(",")[1],r("#note").value.trim().slice(0,300));if(d!==t)return;t.found=s,r("#ai").innerHTML=s.length?`<form data-s="addphoto" class="sheet" style="padding:12px 0 0"><h2>Estimation \xE0 v\xE9rifier</h2><div>${s.map((n,o)=>`<div class="pick"><input type="checkbox" checked data-pick="${o}" aria-label="Garder ${b(n.name)}"><span>${b(n.name)}<br><small class="soft" id="pk${o}">${p(H(n).kcal)} kcal</small></span><input inputmode="decimal" data-pg="${o}" value="${f(n.g)}" aria-label="Grammes de ${b(n.name)}"></div>`).join("")}</div><p class="small soft">Quantit\xE9s en grammes.</p>${ne(t.meal)}<button class="btn main wide">Ajouter au journal</button></form>`:'<p style="margin-top:12px">Aucun aliment reconnu. Essaie une photo plus nette.</p>'}catch(a){d===t&&(r("#ai").innerHTML=`<p class="danger" role="alert" style="margin-top:12px">${b(navigator.onLine?a.message:"Pas de connexion. R\xE9essaie avec du r\xE9seau.")}</p>`)}d===t&&(e.disabled=!1,e.textContent="Relancer l\u2019analyse")}function St(){let e=i.profile||{},t=i.goals||{},a=e.w??i.weights[Object.keys(i.weights).sort().at(-1)],s=(n,o)=>n.map(([c,h])=>`<option value="${c}" ${String(o)===String(c)?"selected":""}>${h}</option>`).join("");E("Objectif du jour",`<form data-s="calc" class="sheet" style="padding:0"><div class="g2"><label class="f">Sexe (pour le calcul)<select id="sex">${s([["h","Homme"],["f","Femme"]],e.sex)}</select></label><label class="f">\xC2ge<input id="age" inputmode="numeric" value="${f(e.age)}"></label>
-    <label class="f">Taille (cm)<input id="h" inputmode="decimal" value="${f(e.h)}"></label><label class="f">Poids (kg)<input id="w" inputmode="decimal" value="${f(a)}"></label></div>
-    <label class="f">Activit\xE9, sport compris<select id="act">${s([[1.2,"Assis, peu de sport"],[1.375,"1 \xE0 3 s\xE9ances par semaine"],[1.55,"3 \xE0 5 s\xE9ances par semaine"],[1.725,"6 s\xE9ances et plus, ou m\xE9tier physique"]],e.act??1.55)}</select></label>
-    <label class="f">But<select id="aim">${s([["maintien","Garder mon poids"],["seche","Perdre du gras (environ \u221215 %)"],["masse","Prendre du muscle (environ +10 %)"]],e.aim)}</select></label><button class="btn wide">Calculer</button></form>
-  <form data-s="goals" class="sheet" style="padding:0"><label class="f">Calories (kcal)<input id="gk" inputmode="numeric" value="${f(t.kcal)}"></label><div class="g3"><label class="f">Prot\xE9ines (g)<input id="gp" inputmode="numeric" value="${f(t.p)}"></label><label class="f">Glucides (g)<input id="gc" inputmode="numeric" value="${f(t.c)}"></label><label class="f">Lipides (g)<input id="gf" inputmode="numeric" value="${f(t.f)}"></label></div>
-    <p class="small soft">Le calcul donne un point de d\xE9part. Ajuste-le selon l\u2019\xE9volution de ton poids sur deux \xE0 trois semaines.</p><button class="btn main wide">Enregistrer l\u2019objectif</button></form>`,{kind:"goals"})}function ye(e){E(e.isNew?"Nouvelle s\xE9ance type":"Modifier la s\xE9ance",`<form data-s="routine" class="sheet" style="padding:0"><label class="f">Nom<input id="rn" value="${b(e.name)}" placeholder="Haut du corps" autocomplete="off"></label>
-  <div>${e.ex.map((t,a)=>`<div class="pick" style="grid-template-columns:1fr 76px 48px"><span>${b(t.name)}</span><input inputmode="numeric" data-rs="${a}" value="${f(t.sets)}" aria-label="S\xE9ries de ${b(t.name)}"><button type="button" class="icon" data-a="rmex" data-i="${a}" aria-label="Retirer ${b(t.name)}">${L("x")}</button></div>`).join("")||'<p class="soft">Ajoute les exercices de cette s\xE9ance.</p>'}</div>
-  ${e.ex.length?'<p class="small soft">Le nombre indique les s\xE9ries pr\xE9vues.</p>':""}<button type="button" class="btn wide" data-a="pickex" data-to="routine">Ajouter un exercice</button><button class="btn main wide">Enregistrer</button>${e.isNew?"":'<button type="button" class="link danger" data-a="delroutine">Supprimer cette s\xE9ance type</button>'}</form>`,{kind:"routine",r:e})}function ke(){return d.r.name=r("#rn").value,j.querySelectorAll("[data-rs]").forEach(e=>{d.r.ex[e.dataset.rs].sets=Math.min(20,Math.max(1,Math.round(M(e.value)||3)))}),d.r}function At(e,t){let a=new Set(i.sessions.flatMap(n=>n.ex.map(o=>o.name)).concat(i.routines.flatMap(n=>n.ex.map(o=>o.name))));for(let n of X)for(let o of n.list)a.delete(o.name);let s=[...a.size?[{group:"Mes exercices",list:[...a].map(n=>({name:n}))}]:[],...X];E("Choisir un exercice",`<form data-s="newex"><input id="exq" type="search" placeholder="Chercher ou cr\xE9er" aria-label="Exercice" autocomplete="off"></form><button class="btn wide" id="mkex" data-a="mkex" hidden></button><div id="exl">${s.map(n=>`<section><h2 style="margin:10px 0 2px">${n.group}</h2>${n.list.map(o=>`<button class="item" data-a="ex" data-n="${b(o.name)}"><span>${b(o.name)}</span></button>`).join("")}</section>`).join("")}</div>`,{kind:"ex",to:e,r:t})}function xe(e){if(e=e.trim().slice(0,60),!!e){if(d.to==="routine"){let t=d.r;t.ex.push({name:e,sets:3}),ye(t);return}i.active.ex.push({name:e,sets:et(z(i.sessions,e)?.length||3)}),y(),x(),v()}}var et=e=>Array.from({length:e},()=>({kg:null,reps:null,done:!1})),F,_;async function V(){i.active&&!document.hidden&&(!_||_.released)&&(_=await navigator.wakeLock?.request("screen").catch(()=>null)),i.active||(_?.release(),_=null)}function Et(){if(F)for(let e of[0,.25,.5]){let t=F.createOscillator(),a=F.createGain();t.frequency.value=880,a.gain.value=.25,t.connect(a).connect(F.destination),t.start(F.currentTime+e),t.stop(F.currentTime+e+.14)}}function oe(){let e=i.active?.restEnd,t=r("#rest"),a=!!e;if(document.body.classList.toggle("resting",a),t.hidden=!a,!a){t.innerHTML="";return}let s=Math.max(0,Math.ceil((e-Date.now())/1e3)),n=`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;if(t.innerHTML||(t.innerHTML='<div><span>Repos</span><strong role="timer"></strong><button data-a="rest" data-n="-15">\u221215 s</button><button data-a="rest" data-n="15">+15 s</button><button data-a="rest" data-n="0">Passer</button></div>'),r("strong",t).textContent=n,!s){let o=Date.now()-e>5e3;i.active.restEnd=null,y(),oe(),o||(Et(),navigator.vibrate?.([200,100,200,100,300]),$("Repos termin\xE9, s\xE9rie suivante."))}}setInterval(()=>{if(i.active){oe();let e=r("#elapsed");e&&(e.textContent=Ge())}},500);var tt={go:e=>{se=e.v,v(),scrollTo(0,0)},day:e=>{let t=K(S,+e.n);t<=C()&&(S=t,v())},add:e=>Ke("chercher",e.meal),mode:e=>Ke(e.m,d.meal),close:x,off:Ye,food:e=>{let t=d.foods[e.i];if(t.v){let{id:a,meal:s,...n}=t;ae({...n,meal:d.meal}),x(),v(),$(`Ajout\xE9 : ${t.name}`)}else $e(t,d.meal)},qty:e=>{r("#g").value=f(+e.g),we()},entry:e=>{let t=i.days[S].find(a=>a.id===e.id);if(t){if(t.b)return $e(t,t.meal,t.id);E("Modifier",`<form data-s="quick" class="sheet" style="padding:0">${Ve(t)}${ne(t.meal)}<label class="row"><input type="checkbox" id="fav" ${i.favs.some(a=>a.name===t.name)?"checked":""}>Garder dans mes favoris</label><button class="btn main wide">Enregistrer</button><button type="button" class="link danger" data-a="del">Supprimer du journal</button></form>`,{kind:"quick",id:t.id,day:S})}},del:()=>{i.days[d.day]=i.days[d.day].filter(e=>e.id!==d.id),i.days[d.day].length||delete i.days[d.day],y(),x(),v(),$("Supprim\xE9 du journal")},goals:St,start:e=>{let t=i.routines.find(a=>a.id===e.id);i.active={id:Q(),name:t?.name||"S\xE9ance libre",date:C(),start:Date.now(),ex:(t?.ex||[]).map(a=>({name:a.name,sets:et(a.sets)})),restEnd:null},y(),v(),scrollTo(0,0),V()},check:e=>{let t=i.active.ex[e.ex],a=t.sets[e.set],s=z(i.sessions,t.name),n=s?.[Math.min(e.set,s.length-1)];if(a.done)a.done=!1;else{if(a.kg??=n?.kg??null,a.reps??=n?.reps??null,!a.reps)return $("Entre le nombre de r\xE9p\xE9titions.");a.done=!0;let o=t.sets[+e.set+1];o&&!o.done&&o.kg==null&&!s&&(o.kg=a.kg),F??=new(window.AudioContext||window.webkitAudioContext),F.resume(),i.active.restEnd=i.rest>0?Date.now()+i.rest*1e3:null}y(),v()},rest:e=>{let t=i.active;t?.restEnd&&(t.restEnd=+e.n?Math.max(Date.now(),t.restEnd+e.n*1e3):null,y(),oe())},addset:e=>{let t=i.active.ex[e.i].sets,a=t.at(-1);t.push({kg:a?.kg??null,reps:null,done:!1}),y(),v()},exmenu:e=>E(i.active.ex[e.i].name,`<button class="btn wide" data-a="mv" data-i="${e.i}" data-n="-1" ${+e.i?"":"disabled"}>Monter</button><button class="btn wide" data-a="mv" data-i="${e.i}" data-n="1" ${+e.i<i.active.ex.length-1?"":"disabled"}>Descendre</button><button class="btn wide" data-a="rmset" data-i="${e.i}">Retirer la derni\xE8re s\xE9rie</button><button class="btn wide danger" data-a="rmactive" data-i="${e.i}">Retirer l\u2019exercice</button>`,{kind:"menu"}),mv:e=>{let t=i.active.ex,a=+e.i,s=a+ +e.n;[t[a],t[s]]=[t[s],t[a]],y(),x(),v()},rmset:e=>{let t=i.active.ex[e.i].sets;t.length>1&&t.pop(),y(),x(),v()},rmactive:e=>{i.active.ex.splice(e.i,1),y(),x(),v()},pickex:e=>At(e.to,e.to==="routine"?ke():null),ex:e=>xe(e.n),mkex:()=>xe(r("#exq").value),finish:()=>{let e=i.active,t=e.ex.map(s=>({name:s.name,sets:le(s).map(({kg:n,reps:o})=>({kg:n,reps:o,done:!0}))})).filter(s=>s.sets.length);if(!t.length)return $("Valide au moins une s\xE9rie avant de terminer.");let a=e.ex.reduce((s,n)=>s+n.sets.filter(o=>!o.done).length,0);a&&!confirm(`${a} s\xE9rie${a>1?"s":""} non valid\xE9e${a>1?"s":""} ne ser${a>1?"ont":"a"} pas gard\xE9e${a>1?"s":""}. Terminer la s\xE9ance ?`)||(i.sessions.push({id:e.id,name:e.name,date:e.date,start:e.start,end:Date.now(),ex:t}),i.active=null,y(),J(),v(),scrollTo(0,0),V(),$("S\xE9ance enregistr\xE9e"))},discard:()=>{confirm("Abandonner cette s\xE9ance ? Les s\xE9ries saisies seront perdues.")&&(i.active=null,y(),v(),V())},past:e=>{let t=i.sessions[e.i];E(t.name,`<p class="soft">${T(t.date,{weekday:"long",day:"numeric",month:"long"})}${t.end?`, ${Math.max(1,Math.round((t.end-t.start)/6e4))} min`:""}, ${p(ce(t))} kg soulev\xE9s</p>${t.ex.map(a=>`<div><h2>${b(a.name)}</h2><p>${a.sets.map(s=>`${s.kg?`${f(+s.kg)} kg \xD7 `:""}${p(s.reps)}${s.kg?"":" r\xE9p."}`).join(", ")}</p></div>`).join("")}<button class="link danger" data-a="delpast" data-id="${b(t.id)}">Supprimer cette s\xE9ance</button>`,{kind:"past"})},delpast:e=>{confirm("Supprimer d\xE9finitivement cette s\xE9ance ?")&&(i.sessions=i.sessions.filter(t=>t.id!==e.id),y(),x(),v())},routine:e=>{let t=i.routines.find(a=>a.id===e.id);ye(t?structuredClone(t):{id:Q(),name:"",ex:[],isNew:!0})},rmex:e=>{let t=ke();t.ex.splice(e.i,1),ye(t)},delroutine:()=>{confirm("Supprimer cette s\xE9ance type ? Tes s\xE9ances pass\xE9es restent.")&&(i.routines=i.routines.filter(e=>e.id!==d.r.id),y(),x(),v())},weigh:()=>{let e=Object.keys(i.weights).sort().at(-1);E("Me peser",`<form data-s="weigh" class="sheet" style="padding:0"><div class="g2"><label class="f">Poids (kg)<input id="kg" inputmode="decimal" value="${f(i.weights[C()])}" placeholder="${f(i.weights[e])}"></label><label class="f">Date<input id="kd" type="date" value="${C()}" max="${C()}"></label></div><button class="btn main wide">Enregistrer</button></form>${e?`<div><h2>Derni\xE8res pes\xE9es</h2>${Object.keys(i.weights).sort().reverse().slice(0,8).map(t=>`<div class="exh"><span style="flex:1">${T(t,{day:"numeric",month:"long"})}</span><b>${f(i.weights[t])} kg</b><button class="icon" data-a="delw" data-k="${b(t)}" aria-label="Supprimer cette pes\xE9e">${L("x")}</button></div>`).join("")}</div>`:""}`,{kind:"weigh"})},delw:e=>{delete i.weights[e.k],y(),v(),tt.weigh()},key:()=>E("Cl\xE9 API Anthropic",`<p>Cr\xE9e une cl\xE9 sur platform.claude.com, puis colle-la ici. Fixe une limite de d\xE9pense dans ton compte.</p><p class="soft small">Elle est gard\xE9e sur ce t\xE9l\xE9phone, sans chiffrement, et n\u2019est envoy\xE9e qu\u2019\xE0 Anthropic. Elle n\u2019est pas incluse dans l\u2019export.</p><form data-s="key" class="sheet" style="padding:0"><label class="f">Cl\xE9<input id="key" type="password" autocomplete="off" placeholder="sk-ant-\u2026"></label><button class="btn main wide">Enregistrer la cl\xE9</button></form>${q?'<button class="link danger" data-a="delkey">Supprimer la cl\xE9</button>':""}`,{kind:"key"}),delkey:async()=>{await Z("key",void 0),q="",x(),v(),$("Cl\xE9 supprim\xE9e")},export:async()=>{let e=new File([JSON.stringify({...i,lastExport:C()})],`fonte-${C()}.json`,{type:"application/json"}),t=Object.assign(document.createElement("a"),{href:URL.createObjectURL(e),download:e.name});t.click(),setTimeout(()=>URL.revokeObjectURL(t.href),1e4),i.lastExport=C(),y(),v(),$("Sauvegarde dans T\xE9l\xE9chargements")}},Lt={off:Ye,code:()=>Xe(r("#code").value),quick:()=>{let e=xt();if(!e)return;let{id:t,day:a}=d;ae({...e,meal:r("#meal").value},t,a),ze(e,r("#fav").checked),x(),v(),$(t?"Enregistr\xE9":`Ajout\xE9 : ${e.name}`)},portion:()=>{let e=M(r("#g").value);if(!e||e>5e3)return $("Entre une quantit\xE9 entre 1 et 5 000 g.");let{food:t,id:a,day:s}=d,n={name:t.name,b:t.b,g:e,...t.u?{u:t.u}:{}};ae({...n,meal:r("#meal").value},a,s),ze(n,r("#fav").checked),x(),v(),$(a?"Enregistr\xE9":`Ajout\xE9 : ${n.name}`)},analyse:e=>jt(r("button",e)),addphoto:()=>{let e=0;if(j.querySelectorAll("[data-pick]:checked").forEach(t=>{let a=d.found[t.dataset.pick],s=M(r(`[data-pg="${t.dataset.pick}"]`).value);s&&(ae({...a,g:s,meal:r("#meal").value}),e++)}),!e)return $("Coche au moins un aliment.");x(),v(),$(`${e} aliment${e>1?"s":""} ajout\xE9${e>1?"s":""}`)},calc:()=>{let e={sex:r("#sex").value,age:M(r("#age").value),h:M(r("#h").value),w:M(r("#w").value),act:+r("#act").value,aim:r("#aim").value};if(!(e.age>=12&&e.age<=110&&e.h>=100&&e.h<=250&&e.w>=30&&e.w<=350))return $("V\xE9rifie l\u2019\xE2ge, la taille en cm et le poids en kg.");i.profile=e,y();let t=Le(e);r("#gk").value=t.kcal,r("#gp").value=t.p,r("#gc").value=t.c,r("#gf").value=t.f,r("#gk").scrollIntoView({block:"center"}),e.age<18&&e.aim!=="maintien"&&$("Avant 18 ans, le calcul reste au maintien. Vois un m\xE9decin pour ajuster.")},goals:()=>{let[e,t,a,s]=["gk","gp","gc","gf"].map(n=>M(r("#"+n).value));if(!e)return $("Entre un objectif de calories.");i.goals={kcal:e,p:t||0,c:a||0,f:s||0},y(),x(),v(),$("Objectif enregistr\xE9")},routine:()=>{let{isNew:e,...t}=ke();if(t.name=t.name.trim(),!t.name)return $("Donne un nom \xE0 la s\xE9ance.");if(!t.ex.length)return $("Ajoute au moins un exercice.");let a=i.routines.findIndex(s=>s.id===t.id);a<0?i.routines.push(t):i.routines[a]=t,y(),x(),v(),$("S\xE9ance type enregistr\xE9e")},newex:()=>{r("#mkex").hidden||xe(r("#exq").value)},weigh:()=>{let e=M(r("#kg").value),t=r("#kd").value;if(!(e>=30&&e<=350)||!t||t>C())return $("Entre un poids en kg et une date pass\xE9e.");i.weights[t]=e,y(),x(),v(),$("Poids enregistr\xE9")},key:async()=>{let e=r("#key").value.trim();if(!e.startsWith("sk-ant-"))return $("Une cl\xE9 Anthropic commence par sk-ant-.");await Z("key",e),q=e,x(),v(),$("Cl\xE9 enregistr\xE9e")}};document.addEventListener("click",e=>{let t=e.target.closest("[data-a]");if(t&&!t.disabled)return void tt[t.dataset.a](t.dataset);let a=e.target.closest(".hit");if(a){let{chart:s,k:n}=a.dataset;r(`#r-${s}`).textContent=be[s][n];let o=r(`#c-${s}`);o.querySelectorAll(".on").forEach(c=>c.classList.remove("on")),o.querySelector(`[data-k="${n}"]:not(.hit)`)?.classList.add("on")}});document.addEventListener("submit",e=>{e.preventDefault(),Lt[e.target.dataset.s](e.target)});document.addEventListener("input",e=>{let t=e.target,a=t.dataset;if(a.f){let s=i.active.ex[a.ex],n=M(t.value);s.sets[a.set][a.f]=a.f==="reps"&&n!=null?Math.round(n):n,y(),a.f==="kg"&&pe(s.name)&&(r(`#rack${a.ex}`).innerHTML=_e(Ue(s,z(i.sessions,s.name))))}else if(t.id==="q")Je(t.value);else if(t.id==="g")we();else if(a.pg)r(`#pk${a.pg}`).textContent=`${p(H({...d.found[a.pg],g:M(t.value)??0}).kcal)} kcal`;else if(t.id==="exq"){let s=B(t.value.trim()),n=!1;j.querySelectorAll("#exl section").forEach(c=>{let h=0;c.querySelectorAll(".item").forEach(l=>{let u=B(l.dataset.n);n||=u===s,l.hidden=!u.includes(s),h+=!l.hidden}),c.hidden=!h});let o=r("#mkex");o.hidden=!s||n,o.textContent=`Cr\xE9er \xAB ${t.value.trim()} \xBB`}});document.addEventListener("change",async e=>{let t=e.target;if(t.id==="chartEx")U=t.value,v();else if(t.id==="set-rest"){let a=M(t.value);a!=null&&a<=900&&(i.rest=Math.round(a),y()),t.value=f(i.rest)}else if(t.id==="set-bar"){let a=M(t.value);a!=null&&a<=50&&(i.bar=a,y()),t.value=f(i.bar)}else if("photo"in t.dataset){let a=t.files[0];t.value="",Mt(a)}else if(t.id==="import"){let a=t.files[0];if(t.value="",!a)return;try{let s=qe(await a.text());if(!confirm("Remplacer toutes les donn\xE9es de ce t\xE9l\xE9phone par cette sauvegarde ?"))return;i=s,y(),await J(),v(),$("Sauvegarde import\xE9e")}catch(s){$(s.message)}}});document.addEventListener("visibilitychange",async()=>{if(document.hidden)return void J();let e=C();e!==fe&&(S===fe&&(S=e),fe=e,j.open||v()),V()});addEventListener("pagehide",J);(async()=>{try{i={...i,...await me("state")},q=await me("key")||""}catch{r("#app").innerHTML='<h1>Tes donn\xE9es sont illisibles</h1><p style="margin-top:12px">Le navigateur bloque le stockage. Quitte la navigation priv\xE9e, puis rouvre Fonte.</p>';return}i.active&&(se="muscu"),v(),V(),navigator.storage?.persist?.(),"serviceWorker"in navigator&&navigator.serviceWorker.register("sw.js").catch(()=>{})})();
+  <p class="small soft" style="margin-top:20px">Aliments de base : table Ciqual 2025, Anses, licence CC BY 4.0, valeurs arrondies et quelques noms simplifi\xE9s. Les poids par portion sont des moyennes. Produits scann\xE9s et recherche en ligne : Open Food Facts, licence ODbL.</p>`}var M=o("#sheet"),p=null;function F(e,a,n={}){aa(),p=n,M.innerHTML=`<div class="sheet"><div class="top"><h1 id="sh-t" style="font-size:1.35rem">${g(e)}</h1><button class="icon" data-a="close" aria-label="Fermer">${G("x")}</button></div>${a}</div>`,M.setAttribute("aria-labelledby","sh-t"),M.open||M.showModal(),M.scrollTop=0}var P=()=>M.close();M.addEventListener("close",()=>{M.open||(aa(),p?.url&&URL.revokeObjectURL(p.url),p=null,M.innerHTML="")});M.addEventListener("click",e=>{e.target===M&&P()});var te=e=>`<label class="f">Repas<select id="meal">${se.map(a=>`<option value="${a.id}" ${a.id===e?"selected":""}>${a.name}</option>`).join("")}</select></label>`,ja=[["chercher","Chercher"],["scan","Scanner"],["rapide","Rapide"],["photo","Photo"]];function Je(e,a){let n=`<div class="tabs">${ja.map(([i,t])=>`<button data-a="mode" data-m="${i}" aria-pressed="${i===e}">${t}</button>`).join("")}</div>`,r={chercher:()=>'<form data-s="off" class="row"><input id="q" type="search" enterkeyhint="search" placeholder="Poulet, riz, skyr\u2026" aria-label="Aliment" autocomplete="off"></form><div id="res" class="list"></div>',scan:()=>'<div id="cam"></div><p id="scanmsg" class="soft" role="status">Ouverture de l\u2019appareil photo\u2026</p><form data-s="code" class="row"><input id="code" inputmode="numeric" placeholder="Ou tape le code-barres" aria-label="Code-barres" autocomplete="off"><button class="btn" style="flex:none">Trouver</button></form>',rapide:()=>`<form data-s="quick" class="sheet" style="padding:0">${Qe()}${te(a)}<label class="row"><input type="checkbox" id="fav">Garder dans mes favoris</label><button class="btn main wide">Ajouter</button></form>`,photo:()=>T?'<div class="row"><label class="btn main file">Prendre une photo<input type="file" accept="image/*" capture="environment" data-photo></label><label class="btn file">Galerie<input type="file" accept="image/*" data-photo></label></div><div id="photo"><p class="soft">Photographie le plat de dessus, en entier. Le r\xE9sultat est une estimation, \xE0 corriger avant d\u2019ajouter.</p></div>':'<p>L\u2019analyse par photo demande une cl\xE9 API Anthropic, factur\xE9e \xE0 l\u2019usage.</p><button class="btn main wide" data-a="key">Ajouter ma cl\xE9</button>'}[e]();F("Ajouter",n+r,{kind:"add",mode:e,meal:a,foods:[]}),e==="chercher"&&_e(""),e==="scan"&&$a()}var Qe=(e={})=>`<label class="f">Nom<input id="qn" value="${g(e.name||"")}" placeholder="Repas au restaurant" autocomplete="off"></label><label class="f">Calories (kcal)<input id="qk" inputmode="decimal" value="${f(e.v?.kcal)}" autocomplete="off"></label>
+  <div class="g3"><label class="f">Prot\xE9ines (g)<input id="qp" inputmode="decimal" value="${f(e.v?.p)}"></label><label class="f">Glucides (g)<input id="qc" inputmode="decimal" value="${f(e.v?.c)}"></label><label class="f">Lipides (g)<input id="qf" inputmode="decimal" value="${f(e.v?.f)}"></label></div>`;function Ma(){let[e,a,n]=["qp","qc","qf"].map(i=>j(o("#"+i).value)??0),r=j(o("#qk").value)??(e||a||n?Le(e,a,n):null);return r==null?(y("Entre les calories ou les macros."),null):{name:o("#qn").value.trim()||"Saisie rapide",v:{kcal:r,p:e,c:a,f:n}}}var xe=(e,a)=>{let n=e.v?`${d(e.v.kcal)} kcal`:`${d(e.b.kcal)} kcal`;return`<button class="item" data-a="food" data-i="${a}"><span>${g(e.name)}<small>${e.v?"Saisie rapide":`Pour 100 g, ${d(e.b.p,1)} g de prot\xE9ines`}</small></span><b>${n}</b></button>`};function ka(){let e=new Set(u.favs.map(n=>n.name)),a=[];for(let n of Object.keys(u.days).sort().reverse().slice(0,21))for(let r of[...u.days[n]].reverse())!e.has(r.name)&&a.length<12&&(e.add(r.name),a.push(r));return a}function _e(e){let a=[...u.favs,...ka()].map(i=>{let t=de(i);return{...i,...t?{b:t.b,k:t.k}:{},own:!0}});if(!e.trim()){let i=a.slice(u.favs.length);p.foods=a;let t=(l,m,s)=>m.length?`<h2 style="margin:8px 0 2px">${l}</h2>${m.map((c,b)=>xe(c,b+s)).join("")}`:"";o("#res").innerHTML=a.length?t("Favoris",u.favs,0)+t("R\xE9cents",i,u.favs.length):'<p class="soft">Tes favoris et aliments r\xE9cents appara\xEEtront ici.</p>';return}let n=new Set,r=Te([...a,...pe],e).filter(i=>!n.has(i.name)&&n.add(i.name)).slice(0,40);p.foods=r,o("#res").innerHTML=(r.map(xe).join("")||'<p class="soft">Aucun aliment de base \xE0 ce nom.</p>')+`<button class="btn wide" style="margin-top:12px" data-a="off">Chercher \xAB ${g(e.trim())} \xBB dans les produits du commerce</button>`}async function We(e){let a=new AbortController,n=setTimeout(()=>a.abort(),12e3);try{let r=await fetch(e,{signal:a.signal,credentials:"omit"});if(r.status===404)return null;if(!r.ok)throw new Error;return await r.json()}finally{clearTimeout(n)}}var Xe="code,product_name,product_name_fr,brands,nutriments,serving_quantity";async function Ze(){let e=p,a=o("#q").value.trim();if(!a)return;let n=o("#res");n.innerHTML='<p class="soft" role="status">Recherche dans Open Food Facts\u2026</p>';let r=()=>p===e&&o("#q")?.value.trim()===a;try{let i=await We(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(a.replace(/[^\p{L}\p{N}\s%]/gu," "))}&langs=fr&page_size=30&fields=${Xe}`);if(!r())return;let t=(i?.hits||[]).map(ce).filter(Boolean);e.foods=t,n.innerHTML=t.map(xe).join("")||"<p>Aucun produit trouv\xE9. Essaie un autre mot, ou la saisie rapide.</p>"}catch{r()&&(n.innerHTML='<p>Open Food Facts ne r\xE9pond pas. V\xE9rifie ta connexion et relance la recherche.</p><button class="btn wide" style="margin-top:12px" data-a="off">Relancer</button>')}}async function ea(e){let a=p;e=e.replace(/\D/g,"");let n=r=>{p===a&&o("#scanmsg")&&(o("#scanmsg").textContent=r)};if(e.length<8)return n("Un code-barres a au moins 8 chiffres."),!1;n(`Recherche du produit ${e}\u2026`);try{let r=await We(`https://world.openfoodfacts.org/api/v2/product/${e}.json?fields=${Xe}`);if(p!==a)return!0;let i=r?.product&&ce(r.product);if(i)return Ce(i,a.meal),!0;n(r?.product?"Produit trouv\xE9, mais sans ses calories. Utilise la saisie rapide avec l\u2019\xE9tiquette.":"Produit inconnu d\u2019Open Food Facts. Utilise la saisie rapide avec l\u2019\xE9tiquette.")}catch{n("Open Food Facts ne r\xE9pond pas. V\xE9rifie ta connexion et r\xE9essaie.")}return!1}function Ce(e,a,n){let r=e.g||e.u?.[1]||100,i=de(e),t=i?`Ciqual 2025 (Anses), \xAB ${i.official} \xBB`:e.src==="off"?"Open Food Facts":e.src==="ia"?"estimation d\u2019apr\xE8s photo":"",l=e.u?[[e.u[0],e.u[1]],[`2 \xD7 ${e.u[0]}`,e.u[1]*2]]:[];F(e.name,`<p class="soft">Pour 100 g : ${d(e.b.kcal)} kcal, prot\xE9ines ${d(e.b.p,1)} g, glucides ${d(e.b.c,1)} g, lipides ${d(e.b.f,1)} g${t?`<br><span class="small">Source : ${g(t)}</span>`:""}</p>
+  <form data-s="portion" class="sheet" style="padding:0"><label class="f">Quantit\xE9 (g ou ml)<input id="g" inputmode="decimal" value="${f(r)}" autocomplete="off"></label>
+  <div class="chips">${[...l.map(([m,s])=>[`${m} (${f(s)} g)`,s]),["100 g",100],["150 g",150],["200 g",200]].map(([m,s])=>`<button type="button" data-a="qty" data-g="${s}">${g(m)}</button>`).join("")}</div>
+  <div class="sum" aria-live="polite" id="sum"></div>${te(a)}<label class="row"><input type="checkbox" id="fav" ${u.favs.some(m=>m.name===e.name)?"checked":""}>Garder dans mes favoris</label>
+  <button class="btn main wide">${n?"Enregistrer":"Ajouter"}</button>${n?'<button type="button" class="link danger" data-a="del">Supprimer du journal</button>':""}</form>`,{kind:"portion",food:e,id:n,day:k}),je()}function je(){let e=H({b:p.food.b,g:j(o("#g").value)??0});o("#sum").innerHTML=`<b>${d(e.kcal)} kcal</b><span class="soft">P ${d(e.p)} g, G ${d(e.c)} g, L ${d(e.f)} g</span>`}function Ve(e,a){let{id:n,meal:r,...i}=e;u.favs=u.favs.filter(t=>t.name!==i.name),a&&u.favs.unshift(i)}function ne(e,a,n=k){let r=u.days[n]??=[],i=r.findIndex(t=>t.id===a);i>=0?r[i]={...e,id:a}:r.push({...e,id:W()}),x()}var I=null;function aa(){I&&(I.stop=!0,I.stream?.getTracks().forEach(e=>e.stop()),I=null)}async function $a(){let e=I={stop:!1},a=t=>{!e.stop&&o("#scanmsg")&&(o("#scanmsg").textContent=t)},n;try{let t=await window.BarcodeDetector?.getSupportedFormats(),l=["ean_13","ean_8","upc_a","upc_e"].filter(m=>t?.includes(m));l.length&&(n=new BarcodeDetector({formats:l}))}catch{}if(!n||!navigator.mediaDevices?.getUserMedia)return a("Ce navigateur ne lit pas les codes-barres. Tape les chiffres du code.");try{e.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:1280}},audio:!1})}catch(t){return a(t.name==="NotAllowedError"?"Autorise l\u2019appareil photo dans les r\xE9glages du site, ou tape le code.":"Appareil photo indisponible. Tape le code.")}if(e.stop)return e.stream.getTracks().forEach(t=>t.stop());let r=document.createElement("video");r.playsInline=r.muted=!0,r.srcObject=e.stream,o("#cam").append(r),await r.play().catch(()=>{}),a("Place le code-barres au centre de l\u2019image.");let i=null;for(;!e.stop;){let t;try{t=(await n.detect(r))[0]?.rawValue}catch{}if(e.stop||t&&t!==i&&(i=t,navigator.vibrate?.(60),await ea(t)))return;await new Promise(l=>setTimeout(l,200))}}async function Fa(e){if(!e)return;let a=p;try{let n=await createImageBitmap(e,{imageOrientation:"from-image"}),r=Math.min(1,1280/Math.max(n.width,n.height)),i=Object.assign(document.createElement("canvas"),{width:Math.round(n.width*r),height:Math.round(n.height*r)});if(i.getContext("2d").drawImage(n,0,0,i.width,i.height),n.close(),p!==a)return;a.img=i.toDataURL("image/jpeg",.85)}catch{return y("Image illisible. Choisis-en une autre.")}o("#photo").innerHTML=`<img class="shot" src="${a.img}" alt="Photo du repas"><form data-s="analyse" class="sheet" style="padding:12px 0 0"><label class="f">Pr\xE9cision (facultatif)<input id="note" placeholder="200 g de riz, sauce \xE0 part" autocomplete="off"></label><button class="btn main wide">Analyser la photo</button></form><div id="ai"></div>`}async function Ga(e){let a=p;e.disabled=!0,e.textContent="Analyse en cours\u2026",o("#ai").innerHTML="";try{let{analyse:n}=await import("./ai.js"),r=await n(T,a.img.split(",")[1],o("#note").value.trim().slice(0,300));if(p!==a)return;a.found=r,o("#ai").innerHTML=r.length?`<form data-s="addphoto" class="sheet" style="padding:12px 0 0"><h2>Estimation \xE0 v\xE9rifier</h2><div>${r.map((i,t)=>`<div class="pick"><input type="checkbox" checked data-pick="${t}" aria-label="Garder ${g(i.name)}"><span>${g(i.name)}<br><small class="soft" id="pk${t}">${d(H(i).kcal)} kcal</small></span><input inputmode="decimal" data-pg="${t}" value="${f(i.g)}" aria-label="Grammes de ${g(i.name)}"></div>`).join("")}</div><p class="small soft">Quantit\xE9s en grammes.</p>${te(a.meal)}<button class="btn main wide">Ajouter au journal</button></form>`:'<p style="margin-top:12px">Aucun aliment reconnu. Essaie une photo plus nette.</p>'}catch(n){p===a&&(o("#ai").innerHTML=`<p class="danger" role="alert" style="margin-top:12px">${g(navigator.onLine?n.message:"Pas de connexion. R\xE9essaie avec du r\xE9seau.")}</p>`)}p===a&&(e.disabled=!1,e.textContent="Relancer l\u2019analyse")}function La(){let e=u.profile||{},a=u.goals||{},n=e.w??u.weights[Object.keys(u.weights).sort().at(-1)],r=(i,t)=>i.map(([l,m])=>`<option value="${l}" ${String(t)===String(l)?"selected":""}>${m}</option>`).join("");F("Objectif du jour",`<form data-s="calc" class="sheet" style="padding:0"><div class="g2"><label class="f">Sexe (pour le calcul)<select id="sex">${r([["h","Homme"],["f","Femme"]],e.sex)}</select></label><label class="f">\xC2ge<input id="age" inputmode="numeric" value="${f(e.age)}"></label>
+    <label class="f">Taille (cm)<input id="h" inputmode="decimal" value="${f(e.h)}"></label><label class="f">Poids (kg)<input id="w" inputmode="decimal" value="${f(n)}"></label></div>
+    <label class="f">Activit\xE9, sport compris<select id="act">${r([[1.2,"Assis, peu de sport"],[1.375,"1 \xE0 3 s\xE9ances par semaine"],[1.55,"3 \xE0 5 s\xE9ances par semaine"],[1.725,"6 s\xE9ances et plus, ou m\xE9tier physique"]],e.act??1.55)}</select></label>
+    <label class="f">But<select id="aim">${r([["maintien","Garder mon poids"],["seche","Perdre du gras (environ \u221215 %)"],["masse","Prendre du muscle (environ +10 %)"]],e.aim)}</select></label><button class="btn wide">Calculer</button></form>
+  <form data-s="goals" class="sheet" style="padding:0"><label class="f">Calories (kcal)<input id="gk" inputmode="numeric" value="${f(a.kcal)}"></label><div class="g3"><label class="f">Prot\xE9ines (g)<input id="gp" inputmode="numeric" value="${f(a.p)}"></label><label class="f">Glucides (g)<input id="gc" inputmode="numeric" value="${f(a.c)}"></label><label class="f">Lipides (g)<input id="gf" inputmode="numeric" value="${f(a.f)}"></label></div>
+    <p class="small soft">Le calcul donne un point de d\xE9part. Ajuste-le selon l\u2019\xE9volution de ton poids sur deux \xE0 trois semaines.</p><button class="btn main wide">Enregistrer l\u2019objectif</button></form>`,{kind:"goals"})}function Pe(e){F(e.isNew?"Nouvelle s\xE9ance type":"Modifier la s\xE9ance",`<form data-s="routine" class="sheet" style="padding:0"><label class="f">Nom<input id="rn" value="${g(e.name)}" placeholder="Haut du corps" autocomplete="off"></label>
+  <div>${e.ex.map((a,n)=>`<div class="pick" style="grid-template-columns:1fr 76px 48px"><span>${g(a.name)}</span><input inputmode="numeric" data-rs="${n}" value="${f(a.sets)}" aria-label="S\xE9ries de ${g(a.name)}"><button type="button" class="icon" data-a="rmex" data-i="${n}" aria-label="Retirer ${g(a.name)}">${G("x")}</button></div>`).join("")||'<p class="soft">Ajoute les exercices de cette s\xE9ance.</p>'}</div>
+  ${e.ex.length?'<p class="small soft">Le nombre indique les s\xE9ries pr\xE9vues.</p>':""}<button type="button" class="btn wide" data-a="pickex" data-to="routine">Ajouter un exercice</button><button class="btn main wide">Enregistrer</button>${e.isNew?"":'<button type="button" class="link danger" data-a="delroutine">Supprimer cette s\xE9ance type</button>'}</form>`,{kind:"routine",r:e})}function Se(){return p.r.name=o("#rn").value,M.querySelectorAll("[data-rs]").forEach(e=>{p.r.ex[e.dataset.rs].sets=Math.min(20,Math.max(1,Math.round(j(e.value)||3)))}),p.r}function wa(e,a){let n=new Set(u.sessions.flatMap(i=>i.ex.map(t=>t.name)).concat(u.routines.flatMap(i=>i.ex.map(t=>t.name))));for(let i of Z)for(let t of i.list)n.delete(t.name);let r=[...n.size?[{group:"Mes exercices",list:[...n].map(i=>({name:i}))}]:[],...Z];F("Choisir un exercice",`<form data-s="newex"><input id="exq" type="search" placeholder="Chercher ou cr\xE9er" aria-label="Exercice" autocomplete="off"></form><button class="btn wide" id="mkex" data-a="mkex" hidden></button><div id="exl">${r.map(i=>`<section><h2 style="margin:10px 0 2px">${i.group}</h2>${i.list.map(t=>`<button class="item" data-a="ex" data-n="${g(t.name)}"><span>${g(t.name)}</span></button>`).join("")}</section>`).join("")}</div>`,{kind:"ex",to:e,r:a})}function Be(e){if(e=e.trim().slice(0,60),!!e){if(p.to==="routine"){let a=p.r;a.ex.push({name:e,sets:3}),Pe(a);return}u.active.ex.push({name:e,sets:na(J(u.sessions,e)?.length||3)}),x(),P(),v()}}var na=e=>Array.from({length:e},()=>({kg:null,reps:null,done:!1})),A,Y;async function Q(){u.active&&!document.hidden&&(!Y||Y.released)&&(Y=await navigator.wakeLock?.request("screen").catch(()=>null)),u.active||(Y?.release(),Y=null)}function qa(){if(A)for(let e of[0,.25,.5]){let a=A.createOscillator(),n=A.createGain();a.frequency.value=880,n.gain.value=.25,a.connect(n).connect(A.destination),a.start(A.currentTime+e),a.stop(A.currentTime+e+.14)}}function ie(){let e=u.active?.restEnd,a=o("#rest"),n=!!e;if(document.body.classList.toggle("resting",n),a.hidden=!n,!n){a.innerHTML="";return}let r=Math.max(0,Math.ceil((e-Date.now())/1e3)),i=`${Math.floor(r/60)}:${String(r%60).padStart(2,"0")}`;if(a.innerHTML||(a.innerHTML='<div><span>Repos</span><strong role="timer"></strong><button data-a="rest" data-n="-15">\u221215 s</button><button data-a="rest" data-n="15">+15 s</button><button data-a="rest" data-n="0">Passer</button></div>'),o("strong",a).textContent=i,!r){let t=Date.now()-e>5e3;u.active.restEnd=null,x(),ie(),t||(qa(),navigator.vibrate?.([200,100,200,100,300]),y("Repos termin\xE9, s\xE9rie suivante."))}}setInterval(()=>{if(u.active){ie();let e=o("#elapsed");e&&(e.textContent=Ue())}},500);var ra={go:e=>{re=e.v,v(),scrollTo(0,0)},day:e=>{let a=N(k,+e.n);a<=B()&&(k=a,v())},add:e=>Je("chercher",e.meal),mode:e=>Je(e.m,p.meal),close:P,off:Ze,food:e=>{let a=p.foods[e.i];if(a.v){let{id:n,meal:r,own:i,...t}=a;ne({...t,meal:p.meal}),P(),v(),y(`Ajout\xE9 : ${a.name}`)}else Ce(a,p.meal)},qty:e=>{o("#g").value=f(+e.g),je()},entry:e=>{let a=u.days[k].find(n=>n.id===e.id);if(a){if(a.b)return Ce(a,a.meal,a.id);F("Modifier",`<form data-s="quick" class="sheet" style="padding:0">${Qe(a)}${te(a.meal)}<label class="row"><input type="checkbox" id="fav" ${u.favs.some(n=>n.name===a.name)?"checked":""}>Garder dans mes favoris</label><button class="btn main wide">Enregistrer</button><button type="button" class="link danger" data-a="del">Supprimer du journal</button></form>`,{kind:"quick",id:a.id,day:k})}},del:()=>{u.days[p.day]=u.days[p.day].filter(e=>e.id!==p.id),u.days[p.day].length||delete u.days[p.day],x(),P(),v(),y("Supprim\xE9 du journal")},goals:La,start:e=>{let a=u.routines.find(n=>n.id===e.id);u.active={id:W(),name:a?.name||"S\xE9ance libre",date:B(),start:Date.now(),ex:(a?.ex||[]).map(n=>({name:n.name,sets:na(n.sets)})),restEnd:null},x(),v(),scrollTo(0,0),Q()},check:e=>{let a=u.active.ex[e.ex],n=a.sets[e.set],r=J(u.sessions,a.name),i=r?.[Math.min(e.set,r.length-1)];if(n.done)n.done=!1;else{if(n.kg??=i?.kg??null,n.reps??=i?.reps??null,!n.reps)return y("Entre le nombre de r\xE9p\xE9titions.");n.done=!0;let t=a.sets[+e.set+1];t&&!t.done&&t.kg==null&&!r&&(t.kg=n.kg),A??=new(window.AudioContext||window.webkitAudioContext),A.resume(),u.active.restEnd=u.rest>0?Date.now()+u.rest*1e3:null}x(),v()},rest:e=>{let a=u.active;a?.restEnd&&(a.restEnd=+e.n?Math.max(Date.now(),a.restEnd+e.n*1e3):null,x(),ie())},addset:e=>{let a=u.active.ex[e.i].sets,n=a.at(-1);a.push({kg:n?.kg??null,reps:null,done:!1}),x(),v()},exmenu:e=>F(u.active.ex[e.i].name,`<button class="btn wide" data-a="mv" data-i="${e.i}" data-n="-1" ${+e.i?"":"disabled"}>Monter</button><button class="btn wide" data-a="mv" data-i="${e.i}" data-n="1" ${+e.i<u.active.ex.length-1?"":"disabled"}>Descendre</button><button class="btn wide" data-a="rmset" data-i="${e.i}">Retirer la derni\xE8re s\xE9rie</button><button class="btn wide danger" data-a="rmactive" data-i="${e.i}">Retirer l\u2019exercice</button>`,{kind:"menu"}),mv:e=>{let a=u.active.ex,n=+e.i,r=n+ +e.n;[a[n],a[r]]=[a[r],a[n]],x(),P(),v()},rmset:e=>{let a=u.active.ex[e.i].sets;a.length>1&&a.pop(),x(),P(),v()},rmactive:e=>{u.active.ex.splice(e.i,1),x(),P(),v()},pickex:e=>wa(e.to,e.to==="routine"?Se():null),ex:e=>Be(e.n),mkex:()=>Be(o("#exq").value),finish:()=>{let e=u.active,a=e.ex.map(r=>({name:r.name,sets:oe(r).map(({kg:i,reps:t})=>({kg:i,reps:t,done:!0}))})).filter(r=>r.sets.length);if(!a.length)return y("Valide au moins une s\xE9rie avant de terminer.");let n=e.ex.reduce((r,i)=>r+i.sets.filter(t=>!t.done).length,0);n&&!confirm(`${n} s\xE9rie${n>1?"s":""} non valid\xE9e${n>1?"s":""} ne ser${n>1?"ont":"a"} pas gard\xE9e${n>1?"s":""}. Terminer la s\xE9ance ?`)||(u.sessions.push({id:e.id,name:e.name,date:e.date,start:e.start,end:Date.now(),ex:a}),u.active=null,x(),O(),v(),scrollTo(0,0),Q(),y("S\xE9ance enregistr\xE9e"))},discard:()=>{confirm("Abandonner cette s\xE9ance ? Les s\xE9ries saisies seront perdues.")&&(u.active=null,x(),v(),Q())},past:e=>{let a=u.sessions[e.i];F(a.name,`<p class="soft">${w(a.date,{weekday:"long",day:"numeric",month:"long"})}${a.end?`, ${Math.max(1,Math.round((a.end-a.start)/6e4))} min`:""}, ${d(le(a))} kg soulev\xE9s</p>${a.ex.map(n=>`<div><h2>${g(n.name)}</h2><p>${n.sets.map(r=>`${r.kg?`${f(+r.kg)} kg \xD7 `:""}${d(r.reps)}${r.kg?"":" r\xE9p."}`).join(", ")}</p></div>`).join("")}<button class="link danger" data-a="delpast" data-id="${g(a.id)}">Supprimer cette s\xE9ance</button>`,{kind:"past"})},delpast:e=>{confirm("Supprimer d\xE9finitivement cette s\xE9ance ?")&&(u.sessions=u.sessions.filter(a=>a.id!==e.id),x(),P(),v())},routine:e=>{let a=u.routines.find(n=>n.id===e.id);Pe(a?structuredClone(a):{id:W(),name:"",ex:[],isNew:!0})},rmex:e=>{let a=Se();a.ex.splice(e.i,1),Pe(a)},delroutine:()=>{confirm("Supprimer cette s\xE9ance type ? Tes s\xE9ances pass\xE9es restent.")&&(u.routines=u.routines.filter(e=>e.id!==p.r.id),x(),P(),v())},weigh:()=>{let e=Object.keys(u.weights).sort().at(-1);F("Me peser",`<form data-s="weigh" class="sheet" style="padding:0"><div class="g2"><label class="f">Poids (kg)<input id="kg" inputmode="decimal" value="${f(u.weights[B()])}" placeholder="${f(u.weights[e])}"></label><label class="f">Date<input id="kd" type="date" value="${B()}" max="${B()}"></label></div><button class="btn main wide">Enregistrer</button></form>${e?`<div><h2>Derni\xE8res pes\xE9es</h2>${Object.keys(u.weights).sort().reverse().slice(0,8).map(a=>`<div class="exh"><span style="flex:1">${w(a,{day:"numeric",month:"long"})}</span><b>${f(u.weights[a])} kg</b><button class="icon" data-a="delw" data-k="${g(a)}" aria-label="Supprimer cette pes\xE9e">${G("x")}</button></div>`).join("")}</div>`:""}`,{kind:"weigh"})},delw:e=>{delete u.weights[e.k],x(),v(),ra.weigh()},key:()=>F("Cl\xE9 API Anthropic",`<p>Cr\xE9e une cl\xE9 sur platform.claude.com, puis colle-la ici. Fixe une limite de d\xE9pense dans ton compte.</p><p class="soft small">Elle est gard\xE9e sur ce t\xE9l\xE9phone, sans chiffrement, et n\u2019est envoy\xE9e qu\u2019\xE0 Anthropic. Elle n\u2019est pas incluse dans l\u2019export.</p><form data-s="key" class="sheet" style="padding:0"><label class="f">Cl\xE9<input id="key" type="password" autocomplete="off" placeholder="sk-ant-\u2026"></label><button class="btn main wide">Enregistrer la cl\xE9</button></form>${T?'<button class="link danger" data-a="delkey">Supprimer la cl\xE9</button>':""}`,{kind:"key"}),delkey:async()=>{await ee("key",void 0),T="",P(),v(),y("Cl\xE9 supprim\xE9e")},export:async()=>{let e=new File([JSON.stringify({...u,lastExport:B()})],`fonte-${B()}.json`,{type:"application/json"}),a=Object.assign(document.createElement("a"),{href:URL.createObjectURL(e),download:e.name});a.click(),setTimeout(()=>URL.revokeObjectURL(a.href),1e4),u.lastExport=B(),x(),v(),y("Sauvegarde dans T\xE9l\xE9chargements")}},Aa={off:Ze,code:()=>ea(o("#code").value),quick:()=>{let e=Ma();if(!e)return;let{id:a,day:n}=p;ne({...e,meal:o("#meal").value},a,n),Ve(e,o("#fav").checked),P(),v(),y(a?"Enregistr\xE9":`Ajout\xE9 : ${e.name}`)},portion:()=>{let e=j(o("#g").value);if(!e||e>5e3)return y("Entre une quantit\xE9 entre 1 et 5 000 g.");let{food:a,id:n,day:r}=p,i={name:a.name,b:a.b,g:e,...a.u?{u:a.u}:{},...a.src?{src:a.src}:{}};ne({...i,meal:o("#meal").value},n,r),Ve(i,o("#fav").checked),P(),v(),y(n?"Enregistr\xE9":`Ajout\xE9 : ${i.name}`)},analyse:e=>Ga(o("button",e)),addphoto:()=>{let e=0;if(M.querySelectorAll("[data-pick]:checked").forEach(a=>{let n=p.found[a.dataset.pick],r=j(o(`[data-pg="${a.dataset.pick}"]`).value);r&&(ne({...n,g:r,meal:o("#meal").value}),e++)}),!e)return y("Coche au moins un aliment.");P(),v(),y(`${e} aliment${e>1?"s":""} ajout\xE9${e>1?"s":""}`)},calc:()=>{let e={sex:o("#sex").value,age:j(o("#age").value),h:j(o("#h").value),w:j(o("#w").value),act:+o("#act").value,aim:o("#aim").value};if(!(e.age>=12&&e.age<=110&&e.h>=100&&e.h<=250&&e.w>=30&&e.w<=350))return y("V\xE9rifie l\u2019\xE2ge, la taille en cm et le poids en kg.");u.profile=e,x();let a=we(e);o("#gk").value=a.kcal,o("#gp").value=a.p,o("#gc").value=a.c,o("#gf").value=a.f,o("#gk").scrollIntoView({block:"center"}),e.age<18&&e.aim!=="maintien"&&y("Avant 18 ans, le calcul reste au maintien. Vois un m\xE9decin pour ajuster.")},goals:()=>{let[e,a,n,r]=["gk","gp","gc","gf"].map(i=>j(o("#"+i).value));if(!e)return y("Entre un objectif de calories.");u.goals={kcal:e,p:a||0,c:n||0,f:r||0},x(),P(),v(),y("Objectif enregistr\xE9")},routine:()=>{let{isNew:e,...a}=Se();if(a.name=a.name.trim(),!a.name)return y("Donne un nom \xE0 la s\xE9ance.");if(!a.ex.length)return y("Ajoute au moins un exercice.");let n=u.routines.findIndex(r=>r.id===a.id);n<0?u.routines.push(a):u.routines[n]=a,x(),P(),v(),y("S\xE9ance type enregistr\xE9e")},newex:()=>{o("#mkex").hidden||Be(o("#exq").value)},weigh:()=>{let e=j(o("#kg").value),a=o("#kd").value;if(!(e>=30&&e<=350)||!a||a>B())return y("Entre un poids en kg et une date pass\xE9e.");u.weights[a]=e,x(),P(),v(),y("Poids enregistr\xE9")},key:async()=>{let e=o("#key").value.trim();if(!e.startsWith("sk-ant-"))return y("Une cl\xE9 Anthropic commence par sk-ant-.");await ee("key",e),T=e,P(),v(),y("Cl\xE9 enregistr\xE9e")}};document.addEventListener("click",e=>{let a=e.target.closest("[data-a]");if(a&&!a.disabled)return void ra[a.dataset.a](a.dataset);let n=e.target.closest(".hit");if(n){let{chart:r,k:i}=n.dataset;o(`#r-${r}`).textContent=ye[r][i];let t=o(`#c-${r}`);t.querySelectorAll(".on").forEach(l=>l.classList.remove("on")),t.querySelector(`[data-k="${i}"]:not(.hit)`)?.classList.add("on")}});document.addEventListener("submit",e=>{e.preventDefault(),Aa[e.target.dataset.s](e.target)});document.addEventListener("input",e=>{let a=e.target,n=a.dataset;if(n.f){let r=u.active.ex[n.ex],i=j(a.value);r.sets[n.set][n.f]=n.f==="reps"&&i!=null?Math.round(i):i,x(),n.f==="kg"&&be(r.name)&&(o(`#rack${n.ex}`).innerHTML=Ke(Ie(r,J(u.sessions,r.name))))}else if(a.id==="q")_e(a.value);else if(a.id==="g")je();else if(n.pg)o(`#pk${n.pg}`).textContent=`${d(H({...p.found[n.pg],g:j(a.value)??0}).kcal)} kcal`;else if(a.id==="exq"){let r=q(a.value.trim()),i=!1;M.querySelectorAll("#exl section").forEach(l=>{let m=0;l.querySelectorAll(".item").forEach(s=>{let c=q(s.dataset.n);i||=c===r,s.hidden=!c.includes(r),m+=!s.hidden}),l.hidden=!m});let t=o("#mkex");t.hidden=!r||i,t.textContent=`Cr\xE9er \xAB ${a.value.trim()} \xBB`}});document.addEventListener("change",async e=>{let a=e.target;if(a.id==="chartEx")K=a.value,v();else if(a.id==="set-rest"){let n=j(a.value);n!=null&&n<=900&&(u.rest=Math.round(n),x()),a.value=f(u.rest)}else if(a.id==="set-bar"){let n=j(a.value);n!=null&&n<=50&&(u.bar=n,x()),a.value=f(u.bar)}else if("photo"in a.dataset){let n=a.files[0];a.value="",Fa(n)}else if(a.id==="import"){let n=a.files[0];if(a.value="",!n)return;try{let r=ze(await n.text());if(!confirm("Remplacer toutes les donn\xE9es de ce t\xE9l\xE9phone par cette sauvegarde ?"))return;u=r,x(),await O(),v(),y("Sauvegarde import\xE9e")}catch(r){y(r.message)}}});document.addEventListener("visibilitychange",async()=>{if(document.hidden)return void O();let e=B();e!==ge&&(k===ge&&(k=e),ge=e,M.open||v()),Q()});addEventListener("pagehide",O);(async()=>{try{u={...u,...await fe("state")},T=await fe("key")||""}catch{o("#app").innerHTML='<h1>Tes donn\xE9es sont illisibles</h1><p style="margin-top:12px">Le navigateur bloque le stockage. Quitte la navigation priv\xE9e, puis rouvre Fonte.</p>';return}u.active&&(re="muscu"),v(),Q(),navigator.storage?.persist?.(),"serviceWorker"in navigator&&(navigator.serviceWorker.controller&&navigator.serviceWorker.addEventListener("controllerchange",async()=>{M.open||u.active||document.activeElement?.matches("input, select")||(await O(),U||location.reload())},{once:!0}),navigator.serviceWorker.register("sw.js").catch(()=>{}))})();

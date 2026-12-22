@@ -1,4 +1,4 @@
-const CACHE = 'fonte-bafb6c9c4c';
+const CACHE = 'fonte-de7d4ca696';
 const FILES = ["./","ai.js","app.css","app.js","archivo.woff2","icon-192.png","icon-512.png","icon-maskable.png","manifest.webmanifest"];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
