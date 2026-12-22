@@ -9,7 +9,7 @@
     "test": "node --test"
   },
   "devDependencies": {
-    "@fontsource-variable/anybody": "^5.3.1",
+    "@fontsource/m-plus-rounded-1c": "^5.3.1",
     "esbuild": "^0.28.2",
     "sharp": "^0.35.6"
   },

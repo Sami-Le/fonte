@@ -10,7 +10,7 @@ cpSync('public', 'docs', { recursive: true });
 cpSync('src/index.html', 'docs/index.html');
 await build({
   entryPoints: ['src/app.js', 'src/ai.js', 'src/app.css'], outdir: 'docs', bundle: true, format: 'esm',
-  minify: true, target: 'chrome110', external: ['./ai.js', 'anybody.woff2', './anybody.woff2'], logLevel: 'warning',
+  minify: true, target: 'chrome110', external: ['./ai.js', '*.woff2', '*.webp'], logLevel: 'warning',
 });
 const files = readdirSync('docs').filter((f) => !f.endsWith('.txt')).sort();
 const hash = createHash('sha256');
@@ -23,7 +23,7 @@ console.log('docs/ prêt');
 
 if (process.argv.includes('--serve')) {
   const port = Number(process.env.PORT) || 5180;
-  const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
+  const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
   createServer((q, r) => {
     const p = normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
     const f = join('docs', p === '/' ? 'index.html' : p);
