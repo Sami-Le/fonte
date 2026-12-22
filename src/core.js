@@ -71,12 +71,82 @@ export const doneSets = (ex) => ex.sets.filter((s) => s.done);
 export const volume = (session) =>
   session.ex.reduce((t, x) => t + doneSets(x).reduce((a, s) => a + (s.kg || 0) * (s.reps || 0), 0), 0);
 
-export function lastPerf(sessions, name) {
+// Dernière séance contenant cet exercice. Avec gym, on préfère la même salle :
+// deux machines du même nom n'ont pas la même résistance.
+export function lastPerf(sessions, name, gym) {
+  let other = null;
   for (let i = sessions.length - 1; i >= 0; i--) {
     const x = sessions[i].ex.find((e) => e.name === name);
-    if (x && x.sets.length) return x.sets;
+    if (!x?.sets.length) continue;
+    const r = { sets: x.sets, feel: sessions[i].feel, gym: sessions[i].gym };
+    if (!gym || r.gym === gym) return r;
+    other ??= r;
   }
-  return null;
+  return other;
+}
+
+// Double progression : on gagne des répétitions jusqu'au haut de la fourchette, puis on charge.
+export function targets(perf, { lo = 8, hi = 12, step = 2.5 } = {}) {
+  const sets = perf?.sets; if (!sets?.length) return null;
+  const kgs = sets.map((s) => Number(s.kg) || 0), top = Math.max(...kgs);
+  const work = sets.filter((_, i) => kgs[i] === top), min = Math.min(...work.map((s) => Number(s.reps) || 0));
+  const { feel } = perf, r2 = (n) => Math.round(n * 100) / 100;
+  const each = (f) => sets.map((s, i) => (kgs[i] === top ? f(s) : { kg: s.kg ?? null, reps: s.reps ?? null }));
+  if (feel === 'dur' && top > step * 2 && min < lo) return { kind: 'moins', sets: each(() => ({ kg: r2(top - step), reps: lo })) };
+  if (feel === 'dur') return { kind: 'pareil', sets: each((s) => ({ kg: s.kg ?? null, reps: s.reps })) };
+  if (top && (min >= hi || (feel === 'facile' && min >= hi - 2 && min >= lo))) return { kind: 'plus', sets: each(() => ({ kg: r2(top + step), reps: lo })) };
+  return { kind: 'reps', sets: each((s) => ({ kg: s.kg ?? null, reps: top && s.reps >= hi ? s.reps : (Number(s.reps) || 0) + 1 })) };
+}
+
+export const weekStart = (k) => shiftDay(k, -((fromKey(k).getDay() + 6) % 7));
+export const cardioMin = (session) => session.ex.reduce((t, x) => t + doneSets(x).reduce((a, s) => a + (Number(s.min) || 0), 0), 0);
+
+// Séance à suivre : le planning s'il existe, sinon la suivante dans l'ordre des séances types.
+export function nextRoutine({ routines, sessions, plan }, today) {
+  if (!routines.length) return null;
+  const find = (id) => routines.find((r) => r.id === id);
+  if (Object.values(plan || {}).some(find)) {
+    for (let i = 0; i <= 7; i++) {
+      const k = shiftDay(today, i), r = find(plan[fromKey(k).getDay()]);
+      if (r && !(i === 0 && sessions.some((s) => s.date === today && s.rid === r.id))) return { r, day: k, planned: true };
+    }
+  }
+  for (let i = sessions.length - 1; i >= 0; i--) {
+    const j = routines.findIndex((r) => (sessions[i].rid ? r.id === sessions[i].rid : r.name === sessions[i].name));
+    if (j >= 0) return { r: routines[(j + 1) % routines.length], day: today, planned: false };
+  }
+  return { r: routines[0], day: today, planned: false };
+}
+
+// Bilan entre deux dates incluses.
+export function recap(sessions, from, to, groupOf) {
+  const out = { n: 0, volume: 0, cardio: 0, sets: {} };
+  for (const s of sessions) {
+    if (s.date < from || s.date > to) continue;
+    out.n++; out.volume += volume(s); out.cardio += cardioMin(s);
+    for (const x of s.ex) { const g = groupOf(x.name); if (g !== 'Cardio') out.sets[g] = (out.sets[g] || 0) + doneSets(x).length; }
+  }
+  return out;
+}
+
+const best = (x) => Math.max(0, ...x.sets.map((q) => e1rm(q.kg, q.reps) || 0));
+// Exercices dont la force estimée dépasse tout ce qui a été fait avant.
+export function records(session, before) {
+  return session.ex.filter((x) => {
+    const old = Math.max(0, ...before.flatMap((s) => s.ex.filter((y) => y.name === x.name).map(best)));
+    return old > 0 && best(x) > old + 1e-6;
+  }).map((x) => x.name);
+}
+
+// Fichier agenda : un rendez-vous hebdomadaire par jour prévu.
+export function calendar({ plan, routines, time = '18:00' }, today, stamp) {
+  const esc = (s) => s.replace(/([\\;,])/g, '\\$1').replace(/\s+/g, ' ');
+  const ev = [];
+  for (let i = 0; i < 7; i++) {
+    const k = shiftDay(today, i), wd = fromKey(k).getDay(), r = routines.find((x) => x.id === plan[wd]);
+    if (r) ev.push('BEGIN:VEVENT', `UID:fonte-jour-${wd}@fonte`, `DTSTAMP:${stamp}`, `DTSTART:${k.replaceAll('-', '')}T${time.replace(':', '')}00`, 'DURATION:PT1H', 'RRULE:FREQ=WEEKLY', `SUMMARY:${esc(`Muscu : ${r.name}`)}`, 'END:VEVENT');
+  }
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Fonte//FR', ...ev, 'END:VCALENDAR', ''].join('\r\n');
 }
 
 // Produit Open Food Facts -> aliment ; null si les calories sont inconnues.
@@ -127,7 +197,8 @@ export const emptyState = () => ({
     { id: 'pull', name: 'Pull', ex: [['Tractions', 4], ['Rowing barre', 4], ['Tirage vertical', 3], ['Curl haltères', 3], ['Face pull', 3]] },
     { id: 'legs', name: 'Jambes', ex: [['Squat', 4], ['Soulevé de terre roumain', 3], ['Presse à cuisses', 3], ['Leg curl', 3], ['Mollets debout', 4]] },
   ].map((r) => ({ ...r, ex: r.ex.map(([name, sets]) => ({ name, sets })) })),
-  sessions: [], active: null, rest: 90, bar: 20, lastExport: null,
+  sessions: [], active: null, rest: 90, bar: 20, lo: 8, hi: 12, lastExport: null,
+  gyms: [], gym: null, notes: {}, plan: {}, time: '18:00',
 });
 
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
@@ -143,7 +214,10 @@ export function readBackup(text) {
     Array.isArray(d.favs) && d.favs.every(okEntry) &&
     Array.isArray(d.sessions) && d.sessions.every(okSession) &&
     Array.isArray(d.routines) && d.routines.every((r) => isObj(r) && Array.isArray(r.ex) && r.ex.every(isObj)) &&
-    (d.active == null || okSession(d.active)) && (d.goals == null || isObj(d.goals));
+    (d.active == null || okSession(d.active)) && (d.goals == null || isObj(d.goals)) &&
+    (d.gyms == null || (Array.isArray(d.gyms) && d.gyms.every((g) => typeof g === 'string'))) &&
+    (d.notes == null || isObj(d.notes)) && (d.plan == null || isObj(d.plan)) &&
+    (d.time == null || /^\d\d:\d\d$/.test(d.time));
   if (!ok) throw new Error("Ce fichier n'est pas une sauvegarde Fonte.");
   return { ...emptyState(), ...d };
 }

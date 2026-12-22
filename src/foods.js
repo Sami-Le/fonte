@@ -118,16 +118,3 @@ const byName = new Map(FOODS.map((f) => [f.name, f]));
 
 // Fiche Ciqual d'un aliment du journal ; src est renseigné pour les autres origines.
 export const refOf = (f) => (f.b && !f.src ? byName.get(f.name) : undefined);
-
-// bar : exercice à la barre, pour afficher les disques à charger
-export const EXERCISES = [
-  ['Pectoraux', '*Développé couché|*Développé incliné barre|Développé couché haltères|Développé incliné haltères|Écarté poulie|Pec deck|Dips|Pompes'],
-  ['Dos', 'Tractions|*Rowing barre|Rowing haltère|Tirage vertical|Tirage horizontal|*Soulevé de terre|Pull-over poulie|Extension lombaire'],
-  ['Épaules', '*Développé militaire|Développé haltères assis|Élévations latérales|Oiseau|Face pull|*Shrugs barre'],
-  ['Bras', '*Curl barre|Curl haltères|Curl marteau|Curl pupitre|Extension triceps poulie|*Barre au front|Extension nuque haltère'],
-  ['Jambes', '*Squat|*Front squat|*Soulevé de terre roumain|Presse à cuisses|Fentes haltères|Squat bulgare|Leg extension|Leg curl|*Hip thrust|Mollets debout|Mollets assis'],
-  ['Abdos', 'Crunch poulie|Relevé de jambes|Roue abdominale'],
-].map(([group, s]) => ({ group, list: s.split('|').map((n) => ({ name: n.replace('*', ''), bar: n[0] === '*' })) }));
-
-const BAR = new Set(EXERCISES.flatMap((g) => g.list.filter((x) => x.bar).map((x) => x.name)));
-export const isBar = (name) => BAR.has(name);
