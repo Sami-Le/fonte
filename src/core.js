@@ -1,10 +1,10 @@
 // Logique pure : aucune dépendance au navigateur, testée dans test/core.test.js
 
 export const MEALS = [
-  { id: 'matin', name: 'Petit-déjeuner', color: 'yellow' },
-  { id: 'midi', name: 'Déjeuner', color: 'red' },
-  { id: 'soir', name: 'Dîner', color: 'blue' },
-  { id: 'snack', name: 'Collations', color: 'green' },
+  { id: 'matin', name: 'Petit-déjeuner' },
+  { id: 'midi', name: 'Déjeuner' },
+  { id: 'soir', name: 'Dîner' },
+  { id: 'snack', name: 'Collations' },
 ];
 
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
