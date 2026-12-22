@@ -188,6 +188,28 @@ export function offToFood(p) {
 }
 
 export const fold = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe');
+// Le moteur d'Open Food Facts ignore presque la marque (rangée à part, avec sa casse) : chaque mot est cherché aussi dedans.
+export const offQuery = (q) => q.toLowerCase().split(/[^\p{L}\p{N}%]+/u).filter(Boolean).map((w) => {
+  if (w.length < 3 || /[\d%]/.test(w)) return w;
+  const forms = new Set([w, fold(w)].flatMap((x) => [x, x[0].toUpperCase() + x.slice(1), x.toUpperCase()]));
+  return `(${w} OR ${[...forms].map((x) => `brands:*${x}*`).join(' OR ')})`;
+}).join(' ');
+// Résultats Open Food Facts : d'abord les produits dont le nom ou la marque contient tous les mots, puis les plus scannés.
+// Un produit sans calories reste visible (b: null), à la fin.
+export function offRank(hits, q) {
+  const words = (s) => fold(s).split(/[^\p{L}\p{N}%]+/u).filter(Boolean), stem = (w) => (w.length > 3 ? w.replace(/[sx]$/, '') : w);
+  const want = words(q).filter((w) => w.length > 2).map(stem), seen = new Set(), out = [];
+  for (const p of hits) {
+    const name = String(p?.product_name_fr || p?.product_name || '').trim(); if (!name) continue;
+    // La marque tapée passe devant les autres marques du produit.
+    const near = (b) => want.filter((w) => words(b).some((h) => h.startsWith(w))).length;
+    const brands = [].concat(p.brands || []).map((b) => String(b).replace(/^xx:/, '')).sort((a, b) => near(b) - near(a)), have = words(`${name} ${brands.join(' ')}`);
+    const f = offToFood({ ...p, brands }) || { ...offToFood({ ...p, brands, nutriments: { 'energy-kcal_100g': 0 } }), b: null };
+    const key = `${fold(f.name)}|${f.b?.kcal}`; if (seen.has(key)) continue; seen.add(key);
+    out.push({ f, hit: want.filter((w) => have.some((h) => h.startsWith(w))).length, n: Number(p.unique_scans_n) || 0 });
+  }
+  return out.sort((a, b) => !a.f.b - !b.f.b || b.hit - a.hit || b.n - a.n).map((x) => x.f);
+}
 // Tous les mots doivent être présents ; le pluriel est toléré. Un mot entier passe avant un début
 // de mot, et un aliment courant avant les autres.
 export function searchFoods(list, q) {

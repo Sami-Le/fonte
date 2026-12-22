@@ -340,7 +340,7 @@ function readQuick() {
   if (kcal == null) { toast('Entre les calories ou les macros.'); return null; }
   return { name: $('#qn').value.trim() || 'Saisie rapide', v: { kcal, p, c, f } };
 }
-const foodBtn = (f, i) => { const k = f.v ? `${fmt(f.v.kcal)} kcal` : `${fmt(f.b.kcal)} kcal`; return `<button class="item" data-a="food" data-i="${i}"><span>${esc(f.name)}<small>${f.v ? 'Saisie rapide' : `Pour 100 g, ${fmt(f.b.p, 1)} g de protéines`}</small></span><b>${k}</b></button>`; };
+const foodBtn = (f, i) => { if (!f.v && !f.b) return `<button class="item" data-a="food" data-i="${i}"><span>${esc(f.name)}<small>Calories absentes, à recopier de l’étiquette</small></span></button>`; const k = f.v ? `${fmt(f.v.kcal)} kcal` : `${fmt(f.b.kcal)} kcal`; return `<button class="item" data-a="food" data-i="${i}"><span>${esc(f.name)}<small>${f.v ? 'Saisie rapide' : `Pour 100 g, ${fmt(f.b.p, 1)} g de protéines`}</small></span><b>${k}</b></button>`; };
 function recents() {
   const seen = new Set(S.favs.map((f) => f.name)), out = [];
   for (const k of Object.keys(S.days).sort().reverse().slice(0, 21)) for (const e of [...S.days[k]].reverse()) if (!seen.has(e.name) && out.length < 12) { seen.add(e.name); out.push(e); }
@@ -363,17 +363,39 @@ async function getJson(url) {
   const c = new AbortController(), t = setTimeout(() => c.abort(), 12000);
   try { const r = await fetch(url, { signal: c.signal, credentials: 'omit' }); if (r.status === 404) return null; if (!r.ok) throw new Error(); return await r.json(); } finally { clearTimeout(t); }
 }
-const FIELDS = 'code,product_name,product_name_fr,brands,nutriments,serving_quantity';
-async function searchOff() {
+const FIELDS = 'code,product_name,product_name_fr,brands,nutriments,serving_quantity,unique_scans_n';
+// Deux classements réunis : les produits les plus scannés et les noms les plus proches.
+async function offPage(q, page) {
+  const url = (sort) => `https://search.openfoodfacts.org/search?q=${encodeURIComponent(C.offQuery(q))}&langs=fr,en&page_size=50&page=${page}${sort}&fields=${FIELDS}`;
+  const l = await Promise.allSettled([getJson(url('&sort_by=-unique_scans_n')), getJson(url(''))]), ok = l.filter((x) => x.status === 'fulfilled').map((x) => x.value);
+  if (!ok.length) throw new Error();
+  return { hits: ok.flatMap((d) => d?.hits || []), more: ok.some((d) => (d?.page_count || 0) > page) };
+}
+async function searchOff(d) {
   const ctx = sh, q = $('#q').value.trim(); if (!q) return;
-  const box = $('#res'); box.innerHTML = '<p class="soft" role="status">Recherche dans Open Food Facts…</p>';
-  const still = () => sh === ctx && $('#q')?.value.trim() === q;
+  const box = $('#res'), next = d?.more ? ctx.off : null, still = () => sh === ctx && $('#q')?.value.trim() === q;
+  if (next) { const b = box.querySelector('[data-more]'); b.disabled = true; b.textContent = 'Recherche…'; }
+  else box.innerHTML = '<p class="soft" role="status">Recherche dans Open Food Facts…</p>';
   try {
-    const d = await getJson(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(q.replace(/[^\p{L}\p{N}\s%]/gu, ' '))}&langs=fr&page_size=30&fields=${FIELDS}`);
+    const page = next ? next.page + 1 : 1; let term = next?.term || q.replace(/[^\p{L}\p{N}\s%]/gu, ' ').replace(/\s+/g, ' ').trim(), near = !!next?.near;
+    let r = await offPage(term, page); if (!still()) return;
+    if (!next && !r.hits.length) {
+      // Aucun produit avec tous les mots : on réessaie en retirant un mot à la fois.
+      const w = term.split(' ');
+      if (w.length > 1 && w.length < 6) {
+        const l = await Promise.allSettled(w.map((_, i) => offPage(w.filter((_, k) => k !== i).join(' '), 1))); if (!still()) return;
+        r = { hits: l.flatMap((x) => x.value?.hits || []), more: false }; near = r.hits.length > 0;
+      }
+    }
+    const old = next ? ctx.foods : [], names = new Set(old.map((f) => f.name + f.b?.kcal));
+    const l = [...old, ...C.offRank(r.hits, q).filter((f) => !names.has(f.name + f.b?.kcal))]; ctx.foods = l; ctx.off = { page, term, near };
+    box.innerHTML = l.length ? (near ? '<p class="soft">Aucun produit avec tous ces mots. Voici les plus proches.</p>' : '') + l.map(foodBtn).join('') + (r.more ? '<button class="btn wide" style="margin-top:12px" data-a="off" data-more="1">Voir plus de produits</button>' : '')
+      : '<p>Aucun produit trouvé. Essaie un autre mot, le code-barres, ou la saisie rapide.</p>';
+  } catch {
     if (!still()) return;
-    const l = (d?.hits || []).map(C.offToFood).filter(Boolean); ctx.foods = l;
-    box.innerHTML = l.map(foodBtn).join('') || '<p>Aucun produit trouvé. Essaie un autre mot, ou la saisie rapide.</p>';
-  } catch { if (still()) box.innerHTML = '<p>Open Food Facts ne répond pas. Vérifie ta connexion et relance la recherche.</p><button class="btn wide" style="margin-top:12px" data-a="off">Relancer</button>'; }
+    if (next) { const b = box.querySelector('[data-more]'); b.disabled = false; b.textContent = 'Pas de réponse, réessayer'; return; }
+    box.innerHTML = '<p>Open Food Facts ne répond pas. Vérifie ta connexion et relance la recherche.</p><button class="btn wide" style="margin-top:12px" data-a="off">Relancer</button>';
+  }
 }
 async function lookup(code) {
   const ctx = sh; code = code.replace(/\D/g, '');
@@ -569,7 +591,7 @@ const act = {
   mode: (d) => addSheet(d.m, sh.meal),
   close: closeSheet,
   off: searchOff,
-  food: (d) => { const f = sh.foods[d.i]; if (f.v) { const { id, meal, own, ...e } = f; put({ ...e, meal: sh.meal }); closeSheet(); render(); toast(`Ajouté : ${f.name}`); } else portionSheet(f, sh.meal); },
+  food: (d) => { const f = sh.foods[d.i]; if (!f.v && !f.b) { addSheet('rapide', sh.meal); $('#qn').value = f.name; $('#qk').focus(); } else if (f.v) { const { id, meal, own, ...e } = f; put({ ...e, meal: sh.meal }); closeSheet(); render(); toast(`Ajouté : ${f.name}`); } else portionSheet(f, sh.meal); },
   qty: (d) => { $('#g').value = dec(+d.g); sumUp(); },
   entry: (d) => {
     const e = S.days[day].find((x) => x.id === d.id); if (!e) return;
@@ -657,7 +679,7 @@ const act = {
   },
 };
 const submit = {
-  off: searchOff,
+  off: () => searchOff(),
   code: () => lookup($('#code').value),
   quick: () => { const q = readQuick(); if (!q) return; const { id, day: k } = sh; put({ ...q, meal: $('#meal').value }, id, k); setFav(q, $('#fav').checked); closeSheet(); render(); toast(id ? 'Enregistré' : `Ajouté : ${q.name}`); },
   portion: () => {
