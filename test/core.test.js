@@ -1,3 +1,4 @@
+import { track } from '../src/ring.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as c from '../src/core.js';
@@ -133,4 +134,22 @@ test('Open Food Facts : le bon nom d’abord, puis le plus scanné, sans calorie
   assert.equal(l.at(-1).b, null);
   assert.equal(c.offRank([{ ...p('Crème dessert chocolat', '', 80), brands: ['xx:milbona', 'xx:Envia'] }], 'creme dessert envia')[0].name, 'Crème dessert chocolat, Envia');
   assert.equal(c.offQuery('Yaourt 0% de Nestlé'), '(yaourt OR brands:*yaourt* OR brands:*Yaourt* OR brands:*YAOURT*) 0% de (nestlé OR brands:*nestlé* OR brands:*Nestlé* OR brands:*NESTLÉ* OR brands:*nestle* OR brands:*Nestle* OR brands:*NESTLE*)');
+});
+test('superset : enchaîner, repos en fin de tour, lier et séparer', () => {
+  let n = 0; const id = () => `s${++n}`, ex = (k) => ({ name: 'x', sets: Array.from({ length: k }, () => ({ done: false })) }), l = [ex(2), ex(3), ex(2)];
+  assert.deepEqual(c.afterSet(l, 0), { next: 0, rest: true });
+  c.toggleSuperset(l, 0, id);
+  assert.deepEqual(c.superset(l, 1), { from: 0, to: 1, pos: 2, n: 2 }); assert.equal(c.superset(l, 2), null);
+  const seen = []; let i = 0;
+  while (l[0].sets.concat(l[1].sets).some((s) => !s.done)) { l[i].sets.find((s) => !s.done).done = true; const a = c.afterSet(l, i); seen.push(`${i}${a.rest ? 'R' : ''}`); i = a.next; }
+  assert.deepEqual(seen, ['0', '1R', '0', '1R', '1R']);
+  c.toggleSuperset(l, 1, id); assert.equal(c.superset(l, 0).n, 3);
+  c.toggleSuperset(l, 0, id); assert.equal(l[0].ss, undefined); assert.equal(c.superset(l, 1).n, 2);
+  c.toggleSuperset(l, 1, id); assert.ok(l.every((x) => !x.ss));
+});
+test('sonnerie : silence pendant le repos, puis les bips', () => {
+  const b = track(10), v = new DataView(b.buffer);
+  assert.equal(b.length, 44 + 13 * 8000); assert.equal(v.getUint32(40, true), 13 * 8000);
+  assert.ok(b.subarray(44, 44 + 80000).every((x) => x === 128));
+  assert.ok(Math.max(...b.subarray(44 + 80000, 44 + 81200)) > 220);
 });
