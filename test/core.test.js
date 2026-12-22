@@ -111,3 +111,10 @@ test('ancienne sauvegarde sans les nouveaux champs', () => {
   const { gyms, gym, notes, plan, time, lo, hi, ...old } = c.emptyState(); assert.deepEqual(c.readBackup(JSON.stringify(old)), c.emptyState());
   assert.throws(() => c.readBackup(JSON.stringify({ ...old, gyms: [3] })));
 });
+test('tampons : un par record, mêmes règles que le bilan', () => {
+  const s = (id, kg, reps) => ({ id, date: `2026-01-0${id}`, ex: [{ name: 'Squat', sets: [{ kg, reps, done: true }] }] });
+  const l = [s(1, 100, 5), s(2, 100, 5), s(3, 105, 5), s(4, 90, 5), s(5, 105, 6)];
+  assert.deepEqual(c.stamps(l).map((x) => x.id), [3, 5]);
+  l.forEach((x, i) => assert.equal(c.stamps(l).filter((y) => y.id === x.id).length, c.records(x, l.slice(0, i)).length));
+  assert.deepEqual(c.stamps([]), []);
+});
