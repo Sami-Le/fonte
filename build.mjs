@@ -10,7 +10,7 @@ cpSync('public', 'docs', { recursive: true });
 cpSync('src/index.html', 'docs/index.html');
 await build({
   entryPoints: ['src/app.js', 'src/ai.js', 'src/app.css'], outdir: 'docs', bundle: true, format: 'esm',
-  minify: true, target: 'chrome110', external: ['./ai.js', 'archivo.woff2', './archivo.woff2'], logLevel: 'warning',
+  minify: true, target: 'chrome110', external: ['./ai.js', 'anybody.woff2', './anybody.woff2'], logLevel: 'warning',
 });
 const files = readdirSync('docs').filter((f) => !f.endsWith('.txt')).sort();
 const hash = createHash('sha256');
