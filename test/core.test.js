@@ -126,3 +126,11 @@ test('recherche d’exercices : mots dans le désordre, sans accents, pluriels, 
   for (const g of EXERCISES) for (const x of g.list) assert.ok(x.alias !== undefined && find(x.name).includes(x.name), x.name);
   assert.equal(stepOf('Curl barre EZ'), 2.5); assert.equal(stepOf('Curl haltères'), 2);
 });
+test('Open Food Facts : le bon nom d’abord, puis le plus scanné, sans calories à la fin', () => {
+  const p = (product_name, brand, kcal, unique_scans_n) => ({ product_name, brands: [`xx:${brand}`], nutriments: kcal == null ? {} : { 'energy-kcal_100g': kcal }, unique_scans_n });
+  const l = c.offRank([p('Yaourt vanille', 'La Laitière'), p('Skyr vanille', 'Siggis', 80, 199), p('Yaourts vanille', 'La Laitière', 110, 5), p('Le yaourt à la vanille', 'La Laitière', 108, 83), p('Le yaourt à la vanille', 'La Laitière', 108, 2), p('', 'X', 50, 9)], 'la laitiere yaourt vanille');
+  assert.deepEqual(l.map((f) => f.name), ['Le yaourt à la vanille, La Laitière', 'Yaourts vanille, La Laitière', 'Skyr vanille, Siggis', 'Yaourt vanille, La Laitière']);
+  assert.equal(l.at(-1).b, null);
+  assert.equal(c.offRank([{ ...p('Crème dessert chocolat', '', 80), brands: ['xx:milbona', 'xx:Envia'] }], 'creme dessert envia')[0].name, 'Crème dessert chocolat, Envia');
+  assert.equal(c.offQuery('Yaourt 0% de Nestlé'), '(yaourt OR brands:*yaourt* OR brands:*Yaourt* OR brands:*YAOURT*) 0% de (nestlé OR brands:*nestlé* OR brands:*Nestlé* OR brands:*NESTLÉ* OR brands:*nestle* OR brands:*Nestle* OR brands:*NESTLE*)');
+});
