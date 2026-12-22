@@ -1,5 +1,5 @@
-const CACHE = 'fonte-b5bd73beea';
-const FILES = ["./","ai.js","anybody.woff2","app.css","app.js","icon-192.png","icon-512.png","icon-maskable.png","manifest.webmanifest"];
+const CACHE = 'fonte-169269f07f';
+const FILES = ["./","ai.js","app.css","app.js","icon-192.png","icon-512.png","icon-maskable.png","manifest.webmanifest","mplus-500.woff2","mplus-700.woff2","mplus-800.woff2","nuages-jour.webp","nuages-soir.webp","plage-jour.webp","plage-soir.webp"];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
