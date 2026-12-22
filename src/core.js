@@ -95,18 +95,29 @@ export function offToFood(p) {
     name: brand && !name.toLowerCase().includes(brand.toLowerCase()) ? `${name}, ${brand}` : name,
     b: { kcal: Math.round(kcal), p: v('proteins'), c: v('carbohydrates'), f: v('fat') },
     u: serving > 0 && serving < 2000 ? ['portion', serving] : undefined,
+    src: 'off',
   };
 }
 
 export const fold = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe');
+// Tous les mots doivent être présents ; le pluriel est toléré. Un mot entier passe avant un début
+// de mot, et un aliment courant avant les autres.
 export function searchFoods(list, q) {
-  const words = fold(q).split(/\s+/).filter(Boolean);
+  const words = fold(q).split(/[^\p{L}\p{N}%]+/u).filter(Boolean);
   if (!words.length) return [];
-  return list
-    .map((f) => ({ f, n: fold(f.name) }))
-    .filter(({ n }) => words.every((w) => n.includes(w)))
-    .sort((a, b) => b.n.startsWith(words[0]) - a.n.startsWith(words[0]) || a.n.length - b.n.length)
-    .map(({ f }) => f);
+  const scoreWord = (n, w) => {
+    const at = (x) => (new RegExp(`(^|[^\\p{L}])${x}($|[^\\p{L}])`, 'u').test(n) ? 3 : new RegExp(`(^|[^\\p{L}])${x}`, 'u').test(n) ? 2 : 0);
+    const bare = w.length > 3 && /[sx]$/.test(w) ? w.slice(0, -1) : null;
+    return Math.max(at(w), bare ? at(bare) : 0) || (w.length > 3 && n.includes(w) ? 1 : 0);
+  };
+  const out = [];
+  for (const f of list) {
+    const n = f.k || fold(f.name);
+    let s = 0;
+    for (const w of words) { const x = scoreWord(n, w); if (!x) { s = 0; break; } s += x; }
+    if (s) out.push({ f, s: s + (f.own ? 6 : f.top ? 5 : 0) + (fold(f.name).startsWith(words[0]) ? 2 : 0) });
+  }
+  return out.sort((a, b) => b.s - a.s || a.f.name.length - b.f.name.length).map(({ f }) => f);
 }
 
 export const emptyState = () => ({

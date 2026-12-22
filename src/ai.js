@@ -55,6 +55,6 @@ export async function analyse(apiKey, base64, note) {
     .filter((a) => a.nom && a.grammes > 0 && [a.kcal, a.proteines, a.glucides, a.lipides].every(ok))
     .map((a) => {
       const k = 100 / a.grammes;
-      return { name: a.nom, g: Math.round(a.grammes), b: { kcal: a.kcal * k, p: a.proteines * k, c: a.glucides * k, f: a.lipides * k } };
+      return { name: a.nom, src: 'ia', g: Math.round(a.grammes), b: { kcal: a.kcal * k, p: a.proteines * k, c: a.glucides * k, f: a.lipides * k } };
     });
 }

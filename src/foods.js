@@ -1,112 +1,123 @@
-// Valeurs moyennes pour 100 g : nom|kcal|protéines|glucides|lipides|unité|grammes par unité
-const RAW = `Blanc de poulet cuit|155|30|0|3.6|filet|130
-Cuisse de poulet cuite|210|26|0|11
-Escalope de dinde cuite|140|30|0|1.8|escalope|120
-Steak haché 5 % cuit|155|26|0|5.5|steak|100
-Steak haché 15 % cuit|235|25|0|15|steak|100
-Entrecôte grillée|250|26|0|16
-Filet mignon de porc cuit|165|28|0|5.5
-Jambon blanc|115|20|1|3.3|tranche|40
-Jambon cru|230|27|0.5|13|tranche|15
-Lardons|280|16|0.8|24
-Merguez cuite|300|16|1|26|merguez|50
-Saumon cuit|210|23|0|13|pavé|125
-Saumon fumé|180|22|0.5|10|tranche|35
-Thon en boîte au naturel|112|26|0|0.8|boîte|100
-Cabillaud cuit|95|22|0|0.8|filet|130
-Sardines à l'huile égouttées|210|24|0|13|boîte|90
-Crevettes cuites|95|21|0.5|1
-Œuf entier|142|12.5|0.7|10|œuf|55
-Blanc d'œuf|48|10.5|0.8|0.2|blanc|33
-Tofu nature|130|14|2|8
-Whey protéine en poudre|390|78|7|6|dose|30
-Riz blanc cuit|135|2.8|29|0.3
-Riz blanc cru|350|7|78|0.8
-Riz complet cuit|125|2.8|26|1
-Pâtes cuites|140|5|28|0.8
-Pâtes crues|355|12.5|71|1.6
-Pâtes complètes cuites|130|5.5|24|1
-Semoule de couscous cuite|135|4.5|27|0.7
-Quinoa cuit|120|4.4|20|2
-Pommes de terre vapeur|80|1.8|17|0.1
-Patate douce cuite|80|1.6|17|0.1
-Frites|290|3.8|37|14
-Purée maison|100|2|14|4
-Flocons d'avoine|370|13|59|7|portion|50
-Muesli|375|9.5|64|8|portion|50
-Pain, baguette|275|9|56|1.3|demi-baguette|125
-Pain complet|245|9.5|44|2.5|tranche|40
-Pain de mie|265|8|48|3.8|tranche|28
-Croissant|420|8|46|22|croissant|60
-Pain au chocolat|420|7.5|46|22|pain au chocolat|70
-Tortilla de blé|305|8|50|7.5|tortilla|60
-Lentilles cuites|115|9|17|0.5
-Pois chiches cuits|140|8|20|2.7
-Haricots rouges cuits|115|8.5|15|0.6
-Brocoli cuit|30|2.8|3|0.4
-Haricots verts cuits|30|2|4.5|0.2
-Carotte crue|38|0.8|7.5|0.2|carotte|80
-Tomate|19|0.9|3|0.3|tomate|120
-Concombre|14|0.7|2|0.1
-Salade verte|15|1.3|1.5|0.2
-Courgette cuite|18|1.2|2|0.3
-Épinards cuits|27|3|1.5|0.4
-Champignons cuits|28|3|2|0.5
-Poivron cru|28|1|5|0.3|poivron|150
-Oignon cru|38|1.2|7|0.2|oignon|100
-Avocat|190|1.8|2|19|avocat|150
-Banane|90|1.1|20|0.3|banane|120
-Pomme|54|0.3|12|0.2|pomme|150
-Orange|47|0.9|9|0.2|orange|160
-Fraises|34|0.7|6|0.3
-Myrtilles|57|0.7|11|0.4
-Raisin|72|0.7|16|0.3
-Kiwi|60|1|11|0.6|kiwi|75
-Mangue|64|0.7|14|0.3
-Dattes sèches|285|2|65|0.3|datte|8
-Lait demi-écrémé|47|3.3|4.8|1.6|verre|200
-Lait entier|65|3.2|4.8|3.6|verre|200
-Boisson au soja|40|3.4|2|2|verre|200
-Yaourt nature|58|4|5|2|pot|125
-Yaourt grec nature|115|4.5|4.5|9|pot|125
-Skyr nature|60|10.5|4|0.2|pot|140
-Fromage blanc 0 %|48|7.5|4|0.1
-Fromage blanc 3 %|75|7|4|3.2
-Emmental|375|28|0.5|29|tranche|20
-Mozzarella|255|18|1.5|20|boule|125
-Camembert|280|20|0.5|22|part|30
-Parmesan|420|36|0|30
-Feta|270|15|1.5|23
-Beurre|745|0.7|0.7|82|noisette|10
-Huile d'olive|900|0|0|100|cuillère à soupe|10
-Crème fraîche 30 %|290|2.4|2.8|30|cuillère à soupe|20
-Mayonnaise|690|1.2|2.5|75|cuillère à soupe|15
-Ketchup|105|1.3|23|0.2|cuillère à soupe|17
-Beurre de cacahuète|620|26|14|50|cuillère à soupe|16
-Amandes|620|22|8|53|poignée|30
-Noix|690|15|7|66|poignée|30
-Noix de cajou|600|18|27|47|poignée|30
-Chocolat noir 70 %|575|8.5|34|43|carré|10
-Chocolat au lait|545|7.5|57|31|carré|10
-Miel|320|0.4|80|0|cuillère à café|8
-Confiture|245|0.4|60|0.2|cuillère à café|10
-Sucre|400|0|100|0|morceau|5
-Pizza margherita|235|10|30|8|pizza|350
-Hamburger de fast-food|255|13|30|9|burger|110
-Kebab avec pain|215|11|20|10|kebab|350
-Quiche lorraine|280|10|18|18|part|150
-Lasagnes bolognaise|140|8|12|6.5
-Houmous|300|7.5|12|24
-Jus d'orange|43|0.7|9.5|0.1|verre|200
-Soda au cola|42|0|10.6|0|canette|330
-Bière blonde|42|0.4|3|0|demi|250
-Vin rouge|83|0.1|0.5|0|verre|120
-Café sans sucre|2|0.1|0.3|0|tasse|100`;
+import CIQUAL from './ciqual.js';
+import { fold } from './core.js';
 
-export const FOODS = RAW.split('\n').map((l) => {
-  const [name, kcal, p, c, f, u, ug] = l.split('|');
-  return { name, b: { kcal: +kcal, p: +p, c: +c, f: +f }, u: u ? [u, +ug] : undefined };
+// Aliments courants : code Ciqual|nom simple|unité|grammes par unité.
+// Les valeurs nutritionnelles viennent de Ciqual ; les poids par unité sont des moyennes usuelles.
+const COMMONS = `36018|Blanc de poulet cuit|filet|130
+36004|Cuisse de poulet cuite
+36306|Escalope de dinde cuite|escalope|120
+6251|Steak haché 5 % cuit|steak|100
+6255|Steak haché 15 % cuit|steak|100
+6100|Entrecôte grillée, partie maigre
+28203|Filet mignon de porc cuit
+28906|Jambon blanc|tranche|40
+28800|Jambon cru|tranche|15
+28720|Lardons
+30155|Merguez cuite|merguez|50
+25996|Saumon cuit|pavé|125
+26037|Saumon fumé|tranche|35
+26039|Thon en boîte au naturel|boîte|100
+25997|Cabillaud cuit|filet|130
+26034|Sardines à l'huile égouttées|boîte|90
+10007|Crevettes cuites
+22000|Œuf entier|œuf|55
+22010|Œuf dur|œuf|55
+22001|Blanc d'œuf|blanc|33
+20904|Tofu nature
+9104|Riz blanc cuit
+9100|Riz blanc cru
+9103|Riz complet cuit
+9811|Pâtes cuites
+9810|Pâtes crues
+9871|Pâtes complètes cuites
+9683|Semoule de couscous cuite
+9341|Quinoa cuit
+4003|Pommes de terre à l'eau
+4102|Patate douce cuite
+4032|Frites
+4018|Purée maison
+32140|Flocons d'avoine|portion|50
+32004|Muesli|portion|50
+7001|Pain, baguette|demi-baguette|125
+7110|Pain complet|tranche|40
+7200|Pain de mie|tranche|28
+7603|Croissant|croissant|60
+7730|Pain au chocolat|pain au chocolat|70
+7815|Tortilla de blé|tortilla|60
+20360|Lentilles cuites
+20507|Pois chiches cuits
+20503|Haricots rouges cuits
+20351|Brocoli cuit
+20030|Haricots verts cuits
+20009|Carotte crue|carotte|80
+20385|Tomate|tomate|120
+20019|Concombre
+25604|Salade verte
+20021|Courgette cuite
+20027|Épinards cuits
+20125|Champignons cuits
+20041|Poivron cru|poivron|150
+20034|Oignon cru|oignon|100
+13004|Avocat|avocat|150
+13005|Banane|banane|120
+13039|Pomme|pomme|150
+13034|Orange|orange|160
+13014|Fraises
+13028|Myrtilles
+13395|Raisin
+13021|Kiwi|kiwi|75
+13025|Mangue
+13011|Dattes sèches|datte|8
+19033|Lait demi-écrémé|verre|200
+19016|Lait entier|verre|200
+18900|Boisson au soja|verre|200
+19593|Yaourt nature|pot|125
+19860|Yaourt grec nature|pot|125
+19644|Fromage blanc 0 %
+19646|Fromage blanc 3 %
+12115|Emmental|tranche|20
+19590|Mozzarella|boule|125
+12001|Camembert|part|30
+12120|Parmesan
+12066|Feta
+16400|Beurre|noisette|10
+17270|Huile d'olive|cuillère à soupe|10
+19410|Crème fraîche 30 %|cuillère à soupe|20
+11054|Mayonnaise|cuillère à soupe|15
+11008|Ketchup|cuillère à soupe|17
+15202|Beurre de cacahuète|cuillère à soupe|16
+15000|Amandes|poignée|30
+15005|Noix|poignée|30
+15054|Noix de cajou|poignée|30
+31074|Chocolat noir 70 %|carré|10
+31004|Chocolat au lait|carré|10
+31008|Miel|cuillère à café|8
+31006|Confiture|cuillère à café|10
+31016|Sucre|morceau|5
+25404|Pizza margherita|pizza|350
+25413|Hamburger de fast-food|burger|110
+25428|Kebab avec pain|kebab|350
+25405|Quiche lorraine|part|150
+25081|Lasagnes bolognaise
+25621|Houmous
+2070|Jus d'orange|verre|200
+18018|Soda au cola|canette|330
+5001|Bière blonde|demi|250
+5214|Vin rouge|verre|120
+18004|Café sans sucre|tasse|100`;
+
+const common = new Map(COMMONS.split('\n').map((l) => { const [code, name, u, g] = l.split('|'); return [code, { name, u: u ? [u, +g] : undefined }]; }));
+
+// top : aliment courant, proposé en premier. official : nom exact dans la table.
+export const FOODS = CIQUAL.split('\n').map((l) => {
+  const [code, official, kcal, p, c, f] = l.split('|');
+  const s = common.get(code);
+  return { code, official, name: s?.name || official, top: !!s, b: { kcal: +kcal, p: +p, c: +c, f: +f }, ...(s?.u ? { u: s.u } : {}), k: fold(`${s?.name || ''} ${official}`) };
 });
+const byName = new Map(FOODS.map((f) => [f.name, f]));
+
+// Fiche Ciqual d'un aliment du journal ; src est renseigné pour les autres origines.
+export const refOf = (f) => (f.b && !f.src ? byName.get(f.name) : undefined);
 
 // bar : exercice à la barre, pour afficher les disques à charger
 export const EXERCISES = [

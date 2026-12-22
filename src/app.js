@@ -1,5 +1,5 @@
 import * as C from './core.js';
-import { FOODS, EXERCISES, isBar } from './foods.js';
+import { FOODS, EXERCISES, isBar, refOf } from './foods.js';
 import * as db from './store.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -165,7 +165,7 @@ function vReglages() {
   <section class="block"><h2>Analyse par photo</h2><p class="soft" style="margin-bottom:12px">${apiKey ? 'Une clé API est enregistrée sur ce téléphone.' : 'Demande une clé API Anthropic. Chaque photo est facturée sur ton compte API, quelques centimes au plus en général.'} La photo part chez Anthropic pour être analysée.</p><button class="btn wide" data-a="key">${apiKey ? 'Changer la clé' : 'Ajouter ma clé'}</button></section>
   <section class="block"><h2>Sauvegarde</h2><p class="soft" style="margin-bottom:12px">Tes données restent sur ce téléphone. Exporte-les de temps en temps : effacer les données de Chrome les supprime. ${S.lastExport ? `Dernier export le ${dateFr(S.lastExport, { day: 'numeric', month: 'long' })}.` : 'Aucun export pour l’instant.'}</p>
     <div class="row"><button class="btn" data-a="export">Exporter</button><label class="btn file">Importer<input type="file" id="import" accept=".json,application/json"></label></div></section>
-  <p class="small soft" style="margin-top:20px">Aliments scannés et recherche en ligne : Open Food Facts, licence ODbL. Les aliments de base sont des valeurs moyennes.</p>`;
+  <p class="small soft" style="margin-top:20px">Aliments de base : table Ciqual 2025, Anses, licence CC BY 4.0, valeurs arrondies et quelques noms simplifiés. Les poids par portion sont des moyennes. Produits scannés et recherche en ligne : Open Food Facts, licence ODbL.</p>`;
 }
 
 /* ---------- Feuille ---------- */
@@ -213,16 +213,17 @@ function recents() {
   return out;
 }
 function showFoods(q) {
-  const own = [...S.favs, ...recents()];
+  // Favoris et récents reprennent les valeurs Ciqual actuelles ; le journal, lui, ne change pas.
+  const own = [...S.favs, ...recents()].map((f) => { const ref = refOf(f); return { ...f, ...(ref ? { b: ref.b, k: ref.k } : {}), own: true }; });
   if (!q.trim()) {
     const r = own.slice(S.favs.length); sh.foods = own;
     const sec = (t, l, o) => l.length ? `<h2 style="margin:8px 0 2px">${t}</h2>${l.map((f, i) => foodBtn(f, i + o)).join('')}` : '';
     $('#res').innerHTML = own.length ? sec('Favoris', S.favs, 0) + sec('Récents', r, S.favs.length) : '<p class="soft">Tes favoris et aliments récents apparaîtront ici.</p>';
     return;
   }
-  const names = new Set(), l = C.searchFoods([...own, ...FOODS], q).filter((f) => !names.has(f.name) && names.add(f.name)).slice(0, 25);
+  const names = new Set(), l = C.searchFoods([...own, ...FOODS], q).filter((f) => !names.has(f.name) && names.add(f.name)).slice(0, 40);
   sh.foods = l;
-  $('#res').innerHTML = l.map(foodBtn).join('') + `<button class="btn wide" style="margin-top:12px" data-a="off">Chercher « ${esc(q.trim())} » dans les produits du commerce</button>`;
+  $('#res').innerHTML = (l.map(foodBtn).join('') || '<p class="soft">Aucun aliment de base à ce nom.</p>') + `<button class="btn wide" style="margin-top:12px" data-a="off">Chercher « ${esc(q.trim())} » dans les produits du commerce</button>`;
 }
 async function getJson(url) {
   const c = new AbortController(), t = setTimeout(() => c.abort(), 12000);
@@ -258,8 +259,9 @@ async function lookup(code) {
 /* Portion : ajout ou modification d'un aliment pesé */
 function portionSheet(f, meal, id) {
   const g = f.g || f.u?.[1] || 100;
+  const ref = refOf(f), from = ref ? `Ciqual 2025 (Anses), « ${ref.official} »` : f.src === 'off' ? 'Open Food Facts' : f.src === 'ia' ? 'estimation d’après photo' : '';
   const u = f.u ? [[f.u[0], f.u[1]], [`2 × ${f.u[0]}`, f.u[1] * 2]] : [];
-  sheet(f.name, `<p class="soft">Pour 100 g : ${fmt(f.b.kcal)} kcal, protéines ${fmt(f.b.p, 1)} g, glucides ${fmt(f.b.c, 1)} g, lipides ${fmt(f.b.f, 1)} g</p>
+  sheet(f.name, `<p class="soft">Pour 100 g : ${fmt(f.b.kcal)} kcal, protéines ${fmt(f.b.p, 1)} g, glucides ${fmt(f.b.c, 1)} g, lipides ${fmt(f.b.f, 1)} g${from ? `<br><span class="small">Source : ${esc(from)}</span>` : ''}</p>
   <form data-s="portion" class="sheet" style="padding:0"><label class="f">Quantité (g ou ml)<input id="g" inputmode="decimal" value="${dec(g)}" autocomplete="off"></label>
   <div class="chips">${[...u.map(([n, v]) => [`${n} (${dec(v)} g)`, v]), ['100 g', 100], ['150 g', 150], ['200 g', 200]].map(([n, v]) => `<button type="button" data-a="qty" data-g="${v}">${esc(n)}</button>`).join('')}</div>
   <div class="sum" aria-live="polite" id="sum"></div>${mealSel(meal)}<label class="row"><input type="checkbox" id="fav" ${S.favs.some((x) => x.name === f.name) ? 'checked' : ''}>Garder dans mes favoris</label>
@@ -385,7 +387,7 @@ const act = {
   mode: (d) => addSheet(d.m, sh.meal),
   close: closeSheet,
   off: searchOff,
-  food: (d) => { const f = sh.foods[d.i]; if (f.v) { const { id, meal, ...e } = f; put({ ...e, meal: sh.meal }); closeSheet(); render(); toast(`Ajouté : ${f.name}`); } else portionSheet(f, sh.meal); },
+  food: (d) => { const f = sh.foods[d.i]; if (f.v) { const { id, meal, own, ...e } = f; put({ ...e, meal: sh.meal }); closeSheet(); render(); toast(`Ajouté : ${f.name}`); } else portionSheet(f, sh.meal); },
   qty: (d) => { $('#g').value = dec(+d.g); sumUp(); },
   entry: (d) => {
     const e = S.days[day].find((x) => x.id === d.id); if (!e) return;
@@ -451,7 +453,7 @@ const submit = {
   quick: () => { const q = readQuick(); if (!q) return; const { id, day: k } = sh; put({ ...q, meal: $('#meal').value }, id, k); setFav(q, $('#fav').checked); closeSheet(); render(); toast(id ? 'Enregistré' : `Ajouté : ${q.name}`); },
   portion: () => {
     const g = C.num($('#g').value); if (!g || g > 5000) return toast('Entre une quantité entre 1 et 5 000 g.');
-    const { food, id, day: k } = sh, e = { name: food.name, b: food.b, g, ...(food.u ? { u: food.u } : {}) };
+    const { food, id, day: k } = sh, e = { name: food.name, b: food.b, g, ...(food.u ? { u: food.u } : {}), ...(food.src ? { src: food.src } : {}) };
     put({ ...e, meal: $('#meal').value }, id, k); setFav(e, $('#fav').checked); closeSheet(); render(); toast(id ? 'Enregistré' : `Ajouté : ${e.name}`);
   },
   analyse: (f) => analysePhoto($('button', f)),
@@ -510,5 +512,12 @@ addEventListener('pagehide', flush);
   if (S.active) view = 'muscu';
   render(); keepAwake();
   navigator.storage?.persist?.();
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) {
+    // Nouvelle version prête : on recharge, sauf si une saisie ou une séance est en cours.
+    if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', async () => {
+      if (dlg.open || S.active || document.activeElement?.matches('input, select')) return;
+      await flush(); if (!dirty) location.reload();
+    }, { once: true });
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
 })();
