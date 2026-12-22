@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as c from '../src/core.js';
-import { FOODS, EXERCISES, refOf } from '../src/foods.js';
+import { FOODS, refOf } from '../src/foods.js';
+import { EXERCISES, alternatives, groupOf } from '../src/exercises.js';
 
 test('nombres avec virgule', () => {
   assert.equal(c.num('82,5'), 82.5); assert.equal(c.num(''), null); assert.equal(c.num('-3'), null); assert.equal(c.num('abc'), null); assert.equal(c.num('0'), 0);
@@ -60,4 +61,53 @@ test('exercices uniques et séances types connues', () => {
 test('sauvegarde', () => {
   const s = c.emptyState(); assert.deepEqual(c.readBackup(JSON.stringify(s)), s);
   for (const bad of ['x', '{}', 'null', JSON.stringify({ ...s, sessions: [{}] })]) assert.throws(() => c.readBackup(bad));
+});
+
+test('fiches complètes et remplacements pertinents', () => {
+  for (const g of EXERCISES) for (const x of g.list) {
+    assert.ok(x.kind && x.move && x.how && x.error && x.tip, x.name);
+    assert.ok(alternatives(x.name).length >= 2, x.name);
+    assert.ok(!alternatives(x.name).includes(x));
+  }
+  assert.equal(alternatives('Développé couché')[0].move, 'pousser');
+  assert.deepEqual(alternatives('inconnu'), []);
+});
+const S3 = (kg, ...reps) => reps.map((r) => ({ kg, reps: r, done: true }));
+test('surcharge progressive', () => {
+  const t = (sets, feel) => c.targets({ sets, feel }, { lo: 8, hi: 12, step: 2.5 });
+  assert.equal(t(S3(60, 12, 12, 12)).kind, 'plus'); assert.deepEqual(t(S3(60, 12, 12, 12)).sets[0], { kg: 62.5, reps: 8 });
+  assert.deepEqual(t(S3(60, 10, 9, 8)).sets.map((s) => [s.kg, s.reps]), [[60, 11], [60, 10], [60, 9]]);
+  assert.equal(t(S3(60, 12, 10, 10)).kind, 'reps'); assert.equal(t(S3(60, 12, 10, 10)).sets[0].reps, 12);
+  assert.equal(t(S3(60, 10, 10, 10), 'facile').kind, 'plus'); assert.equal(t(S3(60, 10, 10, 10), 'dur').kind, 'pareil');
+  assert.deepEqual(t(S3(60, 6, 6), 'dur').sets[0], { kg: 57.5, reps: 8 });
+  assert.deepEqual(t(S3(null, 12, 12)).sets[0], { kg: null, reps: 13 });
+  // montée en charge : seule la série la plus lourde progresse
+  assert.deepEqual(t([...S3(40, 12), ...S3(60, 12)]).sets.map((s) => s.kg), [40, 62.5]);
+  assert.equal(c.targets(null), null);
+});
+test('même salle d’abord', () => {
+  const l = [{ gym: 'A', ex: [{ name: 'X', sets: S3(50, 8) }] }, { gym: 'B', ex: [{ name: 'X', sets: S3(70, 8) }] }];
+  assert.equal(c.lastPerf(l, 'X', 'A').sets[0].kg, 50); assert.equal(c.lastPerf(l, 'X').sets[0].kg, 70); assert.equal(c.lastPerf(l, 'X', 'C').sets[0].kg, 70);
+});
+test('séance à suivre : rotation puis planning', () => {
+  const { routines } = c.emptyState(), n = (sessions, plan = {}) => c.nextRoutine({ routines, sessions, plan }, '2026-12-22');
+  assert.equal(n([]).r.id, 'push'); assert.equal(n([{ name: 'Push' }]).r.id, 'pull'); assert.equal(n([{ rid: 'legs' }]).r.id, 'push');
+  const plan = { 2: 'legs', 4: 'push' }; // mardi, jeudi ; le 22 est un mardi
+  assert.equal(n([], plan).r.id, 'legs'); assert.deepEqual([n([{ rid: 'legs', date: '2026-12-22' }], plan).r.id, n([{ rid: 'legs', date: '2026-12-22' }], plan).day], ['push', '2026-12-24']);
+  assert.equal(n([], { 1: 'supprimée' }).planned, false); assert.equal(c.nextRoutine({ routines: [], sessions: [] }, '2026-12-22'), null);
+});
+test('bilans, records et cardio', () => {
+  assert.equal(c.weekStart('2026-12-27'), '2026-12-21'); assert.equal(c.weekStart('2026-12-21'), '2026-12-21');
+  const a = { date: '2026-12-15', ex: [{ name: 'Squat', sets: S3(100, 5) }] };
+  const b = { date: '2026-12-22', ex: [{ name: 'Squat', sets: S3(105, 5) }, { name: 'Vélo', sets: [{ min: 20, km: 8, done: true }] }] };
+  assert.deepEqual(c.recap([a, b], '2026-12-21', '2026-12-27', groupOf), { n: 1, volume: 525, cardio: 20, sets: { Jambes: 1 } });
+  assert.deepEqual(c.records(b, [a]), ['Squat']); assert.deepEqual(c.records(a, []), []);
+});
+test('agenda', () => {
+  const t = c.calendar({ plan: { 2: 'a' }, routines: [{ id: 'a', name: 'Haut, bas; test' }], time: '07:30' }, '2026-12-23', '20261222T000000Z');
+  assert.match(t, /DTSTART:20261229T073000\r\n/); assert.match(t, /SUMMARY:Muscu : Haut\\, bas\\; test\r\n/); assert.equal(t.match(/BEGIN:VEVENT/g).length, 1);
+});
+test('ancienne sauvegarde sans les nouveaux champs', () => {
+  const { gyms, gym, notes, plan, time, lo, hi, ...old } = c.emptyState(); assert.deepEqual(c.readBackup(JSON.stringify(old)), c.emptyState());
+  assert.throws(() => c.readBackup(JSON.stringify({ ...old, gyms: [3] })));
 });
