@@ -178,3 +178,4 @@ video, .shot { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius:
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 body.resting #toast { bottom: calc(160px + env(safe-area-inset-bottom)); }
 @media (max-width: 389px) { #rest > div { padding-left: 10px; gap: 0; } #rest strong { font-size: 1.6rem; padding-left: 6px; } #rest button { padding: 0 6px; font-size: .9375rem; } }
+#exl section { scroll-margin-top: 60px; }

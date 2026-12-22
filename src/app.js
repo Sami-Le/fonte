@@ -1,6 +1,6 @@
 import * as C from './core.js';
 import { FOODS, refOf } from './foods.js';
-import { EXERCISES, exo, isBar, isCardio, isMachine, groupOf, stepOf, alternatives } from './exercises.js';
+import { EXERCISES, exo, isBar, isCardio, isMachine, groupOf, stepOf, alternatives, exoKey, matches } from './exercises.js';
 import * as db from './store.js';
 import { scene, plane, ribbon, stamp, target, barbell, confetti } from './art.js';
 
@@ -484,10 +484,10 @@ function exSheet(to, r, i) {
   const own = new Set(S.sessions.flatMap((s) => s.ex.map((x) => x.name)).concat(S.routines.flatMap((q) => q.ex.map((x) => x.name))));
   for (const g of EXERCISES) for (const x of g.list) own.delete(x.name);
   const groups = [...(own.size ? [{ group: 'Mes exercices', list: [...own].map((name) => ({ name })) }] : []), ...EXERCISES];
-  sheet('Choisir un exercice', `<form data-s="newex"><input id="exq" type="search" placeholder="Chercher ou créer" aria-label="Exercice" autocomplete="off"></form><button class="btn wide" id="mkex" data-a="mkex" hidden></button><div id="exl">${groups.map((g) => `<section><h2 style="margin:10px 0 2px">${g.group}</h2>${g.list.map((x) => `<button class="item" data-a="ex" data-n="${esc(x.name)}"><span>${esc(x.name)}</span></button>`).join('')}</section>`).join('')}</div>`, { kind: 'ex', to, r, i });
+  sheet('Choisir un exercice', `<form data-s="newex"><input id="exq" type="search" placeholder="Chercher ou créer" aria-label="Exercice" autocomplete="off"></form><div class="chips" id="exg">${groups.map((g, k) => `<button data-a="exgroup" data-k="${k}">${g.group}</button>`).join('')}</div><p class="soft" id="exn" hidden>Aucun exercice trouvé. Essaie avec moins de mots, ou crée-le.</p><div id="exl">${groups.map((g) => `<section><h2 style="margin:10px 0 2px">${g.group}</h2>${g.list.map((x) => `<button class="item" data-a="ex" data-n="${esc(x.name)}"><span>${esc(x.name)}</span></button>`).join('')}</section>`).join('')}</div><button class="btn wide" id="mkex" data-a="mkex" hidden></button>`, { kind: 'ex', to, r, i });
 }
 function choose(name) {
-  name = name.trim().slice(0, 60); if (!name) return;
+  name = name.trim().replace(/\s+/g, ' ').slice(0, 60); if (!name) return;
   if (sh.to === 'routine') { const r = sh.r; r.ex.push({ name, sets: isCardio(name) ? 1 : 3 }); routineSheet(r); return; }
   if (sh.to === 'swap') return swapTo(sh.i, name);
   S.active.ex.push({ name, sets: blank(isCardio(name) ? 1 : perfOf(name)?.sets.length || 3) }); focEx = S.active.ex.length - 1; focSet = null; save(); closeSheet(); render();
@@ -618,6 +618,7 @@ const act = {
   rmactive: (d) => { S.active.ex.splice(d.i, 1); focEx = focSet = null; save(); closeSheet(); render(); },
   pickex: (d) => exSheet(d.to, d.to === 'routine' ? keepRoutine() : null),
   ex: (d) => choose(d.n),
+  exgroup: (d) => dlg.querySelectorAll('#exl section')[d.k].scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth' }),
   mkex: () => choose($('#exq').value),
   finish: () => {
     const a = S.active, ex = a.ex.map((x) => ({ name: x.name, sets: C.doneSets(x).map(({ kg, reps, min, km }) => (isCardio(x.name) ? { min, km: km ?? null, done: true } : { kg, reps, done: true })) })).filter((x) => x.sets.length);
@@ -677,7 +678,7 @@ const submit = {
   note: () => { const k = noteKey(sh.name), v = $('#xnote').value.trim(); if (v) S.notes[k] = v; else delete S.notes[k]; save(); closeSheet(); render(); },
   gym: () => { const g = $('#gymn').value.trim(); if (!g) return toast('Donne un nom à la salle.'); if (!S.gyms.includes(g)) S.gyms.push(g); S.gym = g; if (S.active) S.active.gym = g; save(); closeSheet(); render(); },
   plan: () => { readPlan(); closeSheet(); render(); toast('Planning enregistré'); },
-  newex: () => { const b = $('#mkex'); if (!b.hidden) choose($('#exq').value); },
+  newex: () => { const l = dlg.querySelectorAll('#exl .item:not([hidden])'); if (l.length === 1) choose(l[0].dataset.n); else if (!l.length) choose($('#exq').value); else $('#exq').blur(); },
   weigh: () => { const kg = C.num($('#kg').value), k = $('#kd').value; if (!(kg >= 30 && kg <= 350) || !k || k > C.dayKey()) return toast('Entre un poids en kg et une date passée.'); S.weights[k] = kg; save(); closeSheet(); render(); toast('Poids enregistré'); },
   key: async () => { const k = $('#key').value.trim(); if (!k.startsWith('sk-ant-')) return toast('Une clé Anthropic commence par sk-ant-.'); await db.set('key', k); apiKey = k; closeSheet(); render(); toast('Clé enregistrée'); },
 };
@@ -694,8 +695,9 @@ document.addEventListener('input', (e) => {
   else if (t.id === 'g') sumUp();
   else if (d.pg) $(`#pk${d.pg}`).textContent = `${fmt(C.macros({ ...sh.found[d.pg], g: C.num(t.value) ?? 0 }).kcal)} kcal`;
   else if (t.id === 'exq') {
-    const q = C.fold(t.value.trim()); let exact = false;
-    dlg.querySelectorAll('#exl section').forEach((s) => { let n = 0; s.querySelectorAll('.item').forEach((b) => { const nm = C.fold(b.dataset.n); exact ||= nm === q; b.hidden = !nm.includes(q); n += !b.hidden; }); s.hidden = !n; });
+    const q = C.fold(t.value.trim().replace(/\s+/g, ' ')); let exact = false, found = 0;
+    dlg.querySelectorAll('#exl section').forEach((s) => { let n = 0; s.querySelectorAll('.item').forEach((b) => { exact ||= C.fold(b.dataset.n) === q; b.hidden = !!q && !matches(exoKey(b.dataset.n), q); n += !b.hidden; }); s.hidden = !n; found += n; });
+    $('#exg').hidden = !!q; $('#exn').hidden = !!found;
     const b = $('#mkex'); b.hidden = !q || exact; b.textContent = `Créer « ${t.value.trim()} »`;
   }
 });
