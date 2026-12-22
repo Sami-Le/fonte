@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as c from '../src/core.js';
-import { FOODS, EXERCISES } from '../src/foods.js';
+import { FOODS, EXERCISES, refOf } from '../src/foods.js';
 
 test('nombres avec virgule', () => {
   assert.equal(c.num('82,5'), 82.5); assert.equal(c.num(''), null); assert.equal(c.num('-3'), null); assert.equal(c.num('abc'), null); assert.equal(c.num('0'), 0);
@@ -33,15 +33,24 @@ test('Open Food Facts', () => {
   assert.equal(c.offToFood({ product_name: 'Eau', nutriments: { 'energy-kcal_100g': 0 } }).b.kcal, 0);
   assert.equal(c.offToFood({ product_name: 'Skyr', brands: ['xx:Netto'], nutriments: { 'energy-kcal_100g': 52 } }).name, 'Skyr, Netto');
 });
-test('recherche sans accents', () => {
-  assert.equal(c.searchFoods(FOODS, 'oeuf')[0].name, 'Œuf entier'); assert.ok(c.searchFoods(FOODS, 'riz cuit').length >= 2);
+test('table Ciqual : tous les aliments courants existent et les valeurs sont lisibles', () => {
+  assert.ok(FOODS.length > 3300);
+  assert.equal(FOODS.filter((f) => f.top).length, 102);
+  assert.equal(new Set(FOODS.map((f) => f.name)).size, FOODS.length);
+  for (const f of FOODS) for (const v of Object.values(f.b)) assert.ok(Number.isFinite(v) && v >= 0 && v <= 905, f.name);
+  assert.deepEqual(FOODS.find((f) => f.name === 'Riz blanc cuit').b.kcal, 155);
 });
-test('base d’aliments cohérente : kcal proches des macros', () => {
-  for (const f of FOODS) {
-    if (/Bière|Vin/.test(f.name)) continue; // alcool
-    const k = c.kcalOf(f.b.p, f.b.c, f.b.f);
-    assert.ok(Math.abs(k - f.b.kcal) <= Math.max(16, f.b.kcal * .14), `${f.name}: ${f.b.kcal} contre ${k}`);
-  }
+test('recherche : l’aliment courant d’abord, accents, pluriels, œ', () => {
+  const first = (q) => c.searchFoods(FOODS, q)[0]?.name;
+  for (const [q, n] of [['riz', 'Riz blanc cru|Riz blanc cuit'], ['oeuf', 'Œuf dur|Œuf entier'], ['bananes', 'Banane'], ['pates', 'Pâtes crues|Pâtes cuites'], ['blanc poulet', 'Blanc de poulet cuit'], ['steak haché', 'Steak haché 5 % cuit'], ['lentille', 'Lentilles cuites'], ['pomme', 'Pomme'], ['lait', 'Lait entier'], ['pain', 'Pain complet|Pain de mie'], ['epinard', 'Épinards cuits']])
+    assert.ok(n.split('|').includes(first(q)), `${q} -> ${first(q)}`);
+  assert.ok(c.searchFoods(FOODS, 'canard').length > 5);
+  assert.equal(c.searchFoods(FOODS, 'zzz').length, 0);
+});
+test('les autres origines ne sont pas confondues avec Ciqual', () => {
+  assert.equal(refOf({ name: 'Banane', b: {} }).code, '13005');
+  assert.equal(refOf({ name: 'Banane', b: {}, src: 'off' }), undefined);
+  assert.equal(refOf({ name: 'Banane', v: {} }), undefined);
 });
 test('exercices uniques et séances types connues', () => {
   const all = EXERCISES.flatMap((g) => g.list.map((x) => x.name));
