@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as c from '../src/core.js';
 import { FOODS, refOf } from '../src/foods.js';
-import { EXERCISES, alternatives, groupOf } from '../src/exercises.js';
+import { EXERCISES, alternatives, groupOf, exoKey, matches, stepOf } from '../src/exercises.js';
 
 test('nombres avec virgule', () => {
   assert.equal(c.num('82,5'), 82.5); assert.equal(c.num(''), null); assert.equal(c.num('-3'), null); assert.equal(c.num('abc'), null); assert.equal(c.num('0'), 0);
@@ -117,4 +117,12 @@ test('tampons : un par record, mêmes règles que le bilan', () => {
   assert.deepEqual(c.stamps(l).map((x) => x.id), [3, 5]);
   l.forEach((x, i) => assert.equal(c.stamps(l).filter((y) => y.id === x.id).length, c.records(x, l.slice(0, i)).length));
   assert.deepEqual(c.stamps([]), []);
+});
+test('recherche d’exercices : mots dans le désordre, sans accents, pluriels, autres noms', () => {
+  const find = (q) => EXERCISES.flatMap((g) => g.list.map((x) => x.name)).filter((n) => matches(exoKey(n), q));
+  for (const [q, n] of [['tirage unilateral  poulie haute', 'Tirage unilatéral poulie haute'], ['poulie haute tirage un bras', 'Tirage unilatéral poulie haute'], ['tirages unilatéraux', 'Tirage unilatéral poulie basse'], ['lat pulldown', 'Tirage vertical'], ['bench press', 'Développé couché'], ['elevation laterale poulie', 'Élévations latérales poulie'], ['curl à la poulie', 'Curl poulie basse'], ['planche', 'Gainage'], ['developpe couche machine', 'Développé couché machine']]) assert.ok(find(q).includes(n), `${q} → ${find(q)}`);
+  assert.deepEqual(find('zzz'), []);
+  assert.ok(matches(exoKey('Mon exo maison'), 'maison'));
+  for (const g of EXERCISES) for (const x of g.list) assert.ok(x.alias !== undefined && find(x.name).includes(x.name), x.name);
+  assert.equal(stepOf('Curl barre EZ'), 2.5); assert.equal(stepOf('Curl haltères'), 2);
 });
