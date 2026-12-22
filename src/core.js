@@ -138,6 +138,24 @@ export function records(session, before) {
   }).map((x) => x.name);
 }
 
+// Un tampon par record : meilleure série de chaque exercice qui bat tout l'historique précédent.
+export function stamps(sessions) {
+  const max = new Map(), out = [];
+  for (const s of sessions) {
+    const now = new Map();
+    for (const x of s.ex) for (const q of x.sets) {
+      const v = e1rm(q.kg, q.reps) || 0;
+      if (v > (now.get(x.name)?.v || 0)) now.set(x.name, { v, kg: q.kg, reps: q.reps });
+    }
+    for (const [name, b] of now) {
+      const old = max.get(name) || 0;
+      if (old > 0 && b.v > old + 1e-6) out.push({ id: s.id, date: s.date, name, kg: b.kg, reps: b.reps });
+      max.set(name, Math.max(old, b.v));
+    }
+  }
+  return out;
+}
+
 // Fichier agenda : un rendez-vous hebdomadaire par jour prévu.
 export function calendar({ plan, routines, time = '18:00' }, today, stamp) {
   const esc = (s) => s.replace(/([\\;,])/g, '\\$1').replace(/\s+/g, ' ');
