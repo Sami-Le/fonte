@@ -15,16 +15,19 @@ export function track(seconds) {
   return b;
 }
 let el, url;
-export const ringing = () => !!el;
+export const ringing = () => !!el && !el.paused;
 export function stopRing() {
   if (!el) return;
-  el.onended = null; el.pause(); el.removeAttribute('src'); el = null; URL.revokeObjectURL(url);
+  el.onended = el.onpause = null; el.pause(); el.removeAttribute('src'); el = null; URL.revokeObjectURL(url);
   if (navigator.mediaSession) { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = 'none'; }
 }
-export async function startRing(seconds, next) {
+// report : 'ok' (jouée jusqu'au bout), 'coupe' (une autre app a pris le son), 'bloque' (refusée au départ)
+export async function startRing(seconds, next, report = () => {}) {
   stopRing(); if (seconds < 1) return;
   url = URL.createObjectURL(new Blob([track(seconds)], { type: 'audio/wav' }));
-  const me = el = new Audio(url); me.onended = stopRing;
+  const me = el = new Audio(url);
+  me.onended = () => { stopRing(); report('ok'); };
+  me.onpause = () => { if (!me.ended) report('coupe'); };
   if (navigator.mediaSession) navigator.mediaSession.metadata = new MediaMetadata({ title: 'Repos en cours', artist: next ? `Ensuite : ${next}` : 'Fonte', artwork: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] });
-  try { await me.play(); } catch { if (el === me) stopRing(); }
+  try { await me.play(); } catch { if (el === me) { stopRing(); report('bloque'); } }
 }

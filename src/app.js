@@ -296,7 +296,7 @@ function vReglages() {
   const g = S.goals;
   return `${rib('wrench', 'Réglages')}
   <section class="block"><h2>Objectif du jour</h2><p style="margin-bottom:12px">${g ? `${fmt(g.kcal)} kcal, ${fmt(g.p)} g de protéines, ${fmt(g.c)} g de glucides, ${fmt(g.f)} g de lipides` : '<span class="soft">Pas encore fixé</span>'}</p><button class="btn wide" data-a="goals">${g ? 'Modifier l’objectif' : 'Fixer l’objectif'}</button></section>
-  <section class="block"><h2>Séance</h2><div class="g2"><label class="f">Repos (secondes)<input id="set-rest" inputmode="numeric" value="${dec(S.rest)}"></label><label class="f">Poids de la barre (kg)<input id="set-bar" inputmode="decimal" value="${dec(S.bar)}"></label><label class="f">Répétitions, minimum<input id="set-lo" inputmode="numeric" value="${dec(S.lo)}"></label><label class="f">Répétitions, maximum<input id="set-hi" inputmode="numeric" value="${dec(S.hi)}"></label></div><p class="small soft" style="margin:10px 0 12px">Quand toutes tes séries atteignent le maximum, Fonte propose plus lourd.</p><label class="row"><input type="checkbox" id="set-ring" ${S.ring ? 'checked' : ''}>Sonner aussi quand je quitte Fonte</label><p class="small soft" style="margin:6px 0 12px">Pendant le repos seulement. Si tu écoutes de la musique, elle peut se mettre en pause quand tu quittes Fonte.</p><button class="btn wide" data-a="gyms">Mes salles</button></section>
+  <section class="block"><h2>Séance</h2><div class="g2"><label class="f">Repos (secondes)<input id="set-rest" inputmode="numeric" value="${dec(S.rest)}"></label><label class="f">Poids de la barre (kg)<input id="set-bar" inputmode="decimal" value="${dec(S.bar)}"></label><label class="f">Répétitions, minimum<input id="set-lo" inputmode="numeric" value="${dec(S.lo)}"></label><label class="f">Répétitions, maximum<input id="set-hi" inputmode="numeric" value="${dec(S.hi)}"></label></div><p class="small soft" style="margin:10px 0 12px">Quand toutes tes séries atteignent le maximum, Fonte propose plus lourd.</p><label class="f">Sonnerie hors de Fonte<select id="set-ring">${[['sur', 'Fiable, coupe la musique'], ['depart', 'Seulement en quittant Fonte'], ['', 'Non']].map(([v, n]) => `<option value="${v}" ${(ringMode() || '') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label><p class="small soft" style="margin:6px 0 12px">« Fiable » lance le son dès que tu valides ta série : ta musique se met en pause.${S.ringLog ? `<br><b>Dernière sonnerie, ${dateFr(C.dayKey(new Date(S.ringLog.t)))} à ${new Date(S.ringLog.t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} :</b> ${RINGS[S.ringLog.r]}` : ''}</p><button class="btn wide" data-a="gyms">Mes salles</button></section>
   <section class="block"><h2>Analyse par photo</h2><p class="soft" style="margin-bottom:12px">${apiKey ? 'Une clé API est enregistrée sur ce téléphone.' : 'Demande une clé API Anthropic. Chaque photo est facturée sur ton compte API, quelques centimes au plus en général.'} La photo part chez Anthropic pour être analysée.</p><button class="btn wide" data-a="key">${apiKey ? 'Changer la clé' : 'Ajouter ma clé'}</button></section>
   <section class="block"><h2>Sauvegarde</h2><p class="soft" style="margin-bottom:12px">Tes données restent sur ce téléphone. Exporte-les de temps en temps : effacer les données de Chrome les supprime. ${S.lastExport ? `Dernier export le ${dateFr(S.lastExport, { day: 'numeric', month: 'long' })}.` : 'Aucun export pour l’instant.'}</p>
     <div class="row"><button class="btn" data-a="export">Exporter</button><label class="btn file">Importer<input type="file" id="import" accept=".json,application/json"></label></div></section>
@@ -569,6 +569,14 @@ function beep() {
   if (!audio) return;
   for (const t of [0, .25, .5]) { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = 880; g.gain.value = .25; o.connect(g).connect(audio.destination); o.start(audio.currentTime + t); o.stop(audio.currentTime + t + .14); }
 }
+// 'sur' : le son part dès la série validée. 'depart' : seulement en quittant Fonte. false : jamais.
+const ringMode = () => (S.ring === true ? 'sur' : S.ring);
+const RINGS = { ok: 'elle a joué jusqu’au bout.', coupe: 'une autre app ou une pause a coupé le son.', bloque: 'Android a refusé de lancer le son.', veille: 'Android a mis Fonte en veille avant la fin.' };
+const ringLog = (r) => { S.ringLog = { t: Date.now(), r }; save(); };
+function armRing(leaving) {
+  const left = ((S.active?.restEnd || 0) - Date.now()) / 1000;
+  if (ringMode() === 'sur' ? !leaving : ringMode() && leaving) startRing(left, nextName(), ringLog);
+}
 // Demandé une seule fois, au premier repos.
 function askNotif() { if (S.ring && !S.asked && 'Notification' in window && Notification.permission === 'default') { S.asked = true; save(); Notification.requestPermission().catch(() => {}); } }
 const nextName = () => (S.active?.ex.length ? S.active.ex[focus().i].name : '');
@@ -585,7 +593,7 @@ function drawRest() {
   const s = Math.max(0, Math.ceil((end - Date.now()) / 1000)), txt = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   if (!box.innerHTML) box.innerHTML = `<div><span>Repos</span><strong role="timer"></strong><button data-a="rest" data-n="-15">−15 s</button><button data-a="rest" data-n="15">+15 s</button><button data-a="rest" data-n="0">Passer</button></div>`;
   $('strong', box).textContent = txt;
-  if (!s) { const late = Date.now() - end > 5000; S.active.restEnd = null; save(); drawRest(); if (!late) { if (!ringing()) beep(); if (document.hidden) notifyRest(); navigator.vibrate?.([200, 100, 200, 100, 300]); toast('Repos terminé, série suivante.'); } }
+  if (!s) { const late = Date.now() - end > 5000; S.active.restEnd = null; save(); drawRest(); if (late && ringMode() && ringing()) { stopRing(); ringLog('veille'); } if (document.hidden && Date.now() - end < 60000) notifyRest(); if (!late) { if (!ringing()) beep(); navigator.vibrate?.([200, 100, 200, 100, 300]); toast('Repos terminé, série suivante.'); } }
 }
 setInterval(() => {
   if (S.active) { drawRest(); const e = $('#elapsed'); if (e) e.textContent = elapsed(); }
@@ -633,18 +641,18 @@ const act = {
     if (s.done) {
       go = C.afterSet(S.active.ex, +d.ex); focEx = go.next;
       const inSet = !!C.superset(S.active.ex, +d.ex);
-      if (!go.rest) S.active.restEnd = null;
+      if (!go.rest) { S.active.restEnd = null; stopRing(); }
       else if (!cardio || inSet) {
         audio ??= new (window.AudioContext || window.webkitAudioContext)(); audio.resume();
         S.active.restEnd = S.rest > 0 ? Date.now() + S.rest * 1000 : null;
-        askNotif();
+        armRing(); askNotif();
       }
     }
     save(); render();
     if (go && !go.rest) { say('Enchaîne !'); scrollTo(0, 0); }
     else if (s.done) { const left = x.sets.filter((q) => !q.done).length; say(!left ? 'Exercice<br>terminé !' : left === 1 ? 'Plus qu’une !' : ['Bien joué !', 'Solide !', 'Continue !'][d.set % 3]); }
   },
-  rest: (d) => { const a = S.active; if (!a?.restEnd) return; a.restEnd = +d.n ? Math.max(Date.now(), a.restEnd + d.n * 1000) : null; save(); drawRest(); },
+  rest: (d) => { const a = S.active; if (!a?.restEnd) return; a.restEnd = +d.n ? Math.max(Date.now(), a.restEnd + d.n * 1000) : null; save(); if (a.restEnd > Date.now()) armRing(); else stopRing(); drawRest(); },
   step: (d) => {
     const { i, j } = focus(), x = S.active.ex[i], s = x.sets[j], f = d.f, p = at(refSets(x.name), j)?.[f];
     const by = { kg: stepOf(x.name), reps: 1, min: 1, km: .5 }[f], from = s[f] ?? p ?? (f === 'kg' && isBar(x.name) ? S.bar - by : 0);
@@ -668,7 +676,7 @@ const act = {
     const left = a.ex.reduce((n, x) => n + x.sets.filter((s) => !s.done).length, 0);
     if (left && !confirm(`${left} série${left > 1 ? 's' : ''} non validée${left > 1 ? 's' : ''} ne ser${left > 1 ? 'ont' : 'a'} pas gardée${left > 1 ? 's' : ''}. Terminer la séance ?`)) return;
     S.sessions.push({ id: a.id, name: a.name, ...(a.rid ? { rid: a.rid } : {}), ...(a.gym ? { gym: a.gym } : {}), date: a.date, start: a.start, end: Date.now(), ex });
-    S.active = null; save(); flush(); render(); scrollTo(0, 0); keepAwake(); celebrate(a.id);
+    S.active = null; stopRing(); save(); flush(); render(); scrollTo(0, 0); keepAwake(); celebrate(a.id);
   },
   won: () => $('#win').close(),
   feel: (d) => { const s = S.sessions.find((x) => x.id === d.id); s.feel = s.feel === d.k ? undefined : d.k; save(); summary(d.id); },
@@ -683,7 +691,7 @@ const act = {
   plan: planSheet,
   ics: () => { readPlan(); if (!Object.keys(S.plan).length) return toast('Choisis au moins un jour.'); download(C.calendar(S, C.dayKey(), new Date().toISOString().replace(/[-:]|\.\d+/g, '')), 'fonte-seances.ics', 'text/calendar'); closeSheet(); render(); toast('Ouvre le fichier téléchargé avec ton agenda.'); },
   span: (d) => { span = d.v; render(); },
-  discard: () => { if (confirm('Abandonner cette séance ? Les séries saisies seront perdues.')) { S.active = null; save(); render(); keepAwake(); } },
+  discard: () => { if (confirm('Abandonner cette séance ? Les séries saisies seront perdues.')) { S.active = null; stopRing(); save(); render(); keepAwake(); } },
   past: (d) => { const s = S.sessions[d.i]; sheet(s.name, `<p class="soft">${dateFr(s.date, { weekday: 'long', day: 'numeric', month: 'long' })}${s.end ? `, ${Math.max(1, Math.round((s.end - s.start) / 60000))} min` : ''}, ${sessSum(s)}${s.gym ? `, ${esc(s.gym)}` : ''}</p>${s.ex.map((x) => `<div><h2>${esc(x.name)}</h2><p>${setsTxt(x.sets)}</p></div>`).join('')}<button class="link danger" data-a="delpast" data-id="${esc(s.id)}">Supprimer cette séance</button>`, { kind: 'past' }); },
   delpast: (d) => { if (confirm('Supprimer définitivement cette séance ?')) { S.sessions = S.sessions.filter((s) => s.id !== d.id); save(); closeSheet(); render(); } },
   routine: (d) => { const r = S.routines.find((x) => x.id === d.id); routineSheet(r ? structuredClone(r) : { id: C.uid(), name: '', ex: [], isNew: true }); },
@@ -749,7 +757,7 @@ document.addEventListener('change', async (e) => {
   const t = e.target;
   if (t.id === 'chartEx') { chartEx = t.value; render(); }
   else if (t.id === 'set-rest') { const n = C.num(t.value); if (n != null && n <= 900) { S.rest = Math.round(n); save(); } t.value = dec(S.rest); }
-  else if (t.id === 'set-ring') { S.ring = t.checked; if (S.ring) { S.asked = false; askNotif(); } save(); }
+  else if (t.id === 'set-ring') { S.ring = t.value || false; if (S.ring) { S.asked = false; askNotif(); } save(); }
   else if (t.id === 'set-bar') { const n = C.num(t.value); if (n != null && n <= 50) { S.bar = n; save(); } t.value = dec(S.bar); }
   else if (t.id === 'set-lo' || t.id === 'set-hi') { const n = Math.round(C.num(t.value) ?? 0), k = t.id.slice(4); if (n >= 1 && n <= 50 && (k === 'lo' ? n < S.hi : n > S.lo)) { S[k] = n; save(); } else toast('Le minimum doit rester sous le maximum.'); t.value = dec(S[k]); }
   else if ('photo' in t.dataset) { const f = t.files[0]; t.value = ''; pickPhoto(f); }
@@ -759,8 +767,8 @@ document.addEventListener('change', async (e) => {
   }
 });
 document.addEventListener('visibilitychange', async () => {
-  if (document.hidden) { const end = S.active?.restEnd; if (S.ring && end > Date.now()) startRing((end - Date.now()) / 1000, nextName()); return void flush(); }
-  stopRing(); clearNotif().catch(() => {});
+  if (document.hidden) { if (S.active?.restEnd > Date.now()) armRing(true); return void flush(); }
+  if (ringMode() !== 'sur') stopRing(); if (S.active) audio?.resume(); clearNotif().catch(() => {});
   const now = C.dayKey(); if (now !== lastToday) { if (day === lastToday) day = now; lastToday = now; if (!dlg.open) render(); }
   keepAwake();
 });
